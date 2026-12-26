@@ -24,6 +24,10 @@ let lang = 'en';
 let view = 'home';
 let authMode = 'login';
 
+let availabilityOpen = true;
+let availabilityFilter = 'all';
+let pendingFacility = '';
+
 function changeLanguage(value) {
     lang = value;
     page = 'faq';
@@ -306,6 +310,7 @@ function login() {
 
     const errEl = document.getElementById('loginError');
     if (errEl) {
+    errEl.classList.remove('login-error--success');
     errEl.style.display = 'none';
     errEl.textContent = '';
 }
@@ -334,6 +339,13 @@ function login() {
     view = 'portal';
 
     render();
+
+    const savedFacility = pendingFacility || sessionStorage.getItem('umt_pending_facility');
+if (savedFacility && user.role !== 'Sport Staff') {
+    pendingFacility = '';
+    sessionStorage.removeItem('umt_pending_facility');
+    openBooking(savedFacility);
+}
 }
 
 function openForgotPasswordModal() {
@@ -391,9 +403,9 @@ function submitForgotPassword() {
     }
 
     closeForgotPasswordModal();
-    const loginErr = document.getElementById('loginError');
+   const loginErr = document.getElementById('loginError');
     if (loginErr) {
-        loginErr.style.color = '#15803d';
+        loginErr.classList.add('login-error--success');
         loginErr.textContent = 'Password updated. Please sign in with your new password.';
         loginErr.style.display = 'block';
     }
@@ -2011,6 +2023,136 @@ function faqPage() {
 // PUBLIC HOMEPAGE
 // ==========================================
 
+function getFacilityStatus(facilityRow, selectedDate) {
+    const [name, , type = '', status = 'Available', , condition = 'Good'] = facilityRow;
+
+    if (status !== 'Available' || condition !== 'Good') {
+        return { label: condition !== 'Good' ? condition : 'Unavailable', canBook: false, bookedSlots: [] };
+    }
+
+    const bookedSlots = bookings
+        .filter(b => b.facility === name && b.date === selectedDate && b.status === 'Approved')
+        .map(b => b.time || 'Booked');
+
+    return {
+        label: bookedSlots.length ? 'Partially Booked' : 'Available',
+        canBook: true,
+        bookedSlots
+    };
+}
+
+function renderAvailabilityPreview() {
+    const section = document.getElementById('availability-preview');
+    const grid = document.getElementById('availabilityGrid');
+    const dateInput = document.getElementById('previewDate');
+    if (!section || !grid || !dateInput) return;
+
+    const today = getLocalDateStr();
+    dateInput.min = today;
+
+    if (!dateInput.value || dateInput.value < today) {
+        if (dateInput.value && dateInput.value < today) {
+            toast('Past dates are not available.');
+        }
+        dateInput.value = today;
+    }
+    const selectedDate = dateInput.value;
+
+    section.hidden = !availabilityOpen;
+    if (!availabilityOpen) return;
+
+    const filtered = facilities.filter(f => {
+        const typeText = String(f[2] || '').toLowerCase();
+        const info = getFacilityStatus(f, selectedDate);
+        if (availabilityFilter === 'indoor') return typeText.includes('indoor');
+        if (availabilityFilter === 'outdoor') return typeText.includes('outdoor') || typeText.includes('field');
+        if (availabilityFilter === 'available') return info.canBook;
+        return true;
+    });
+
+    const facilityImages = {
+        'Badminton Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor2-scaled-2.jpg.webp',
+        'Swimming Pool': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Kolam-Terjun-2-1568x1046.jpg',
+        'Football Field': 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80',
+        'Basketball Court': 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80',
+        'Netball Court': 'https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=800&q=80',
+        'Multipurpose Hall': 'https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=800&q=80',
+        'Tennis Court': 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
+        'Squash Court': 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=800&q=80',
+        'Gymnasium': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80'
+    };
+    const fallbackImg = 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor2-scaled-2.jpg.webp';
+
+    grid.innerHTML = filtered.map(f => {
+        const [name, icon, type, , location] = f;
+        const info = getFacilityStatus(f, selectedDate);
+        const safeName = String(name).replace(/'/g, "\\'");
+        const imgSrc = facilityImages[name] || fallbackImg;
+
+        const statusClass = !info.canBook
+            ? 'is-booked'
+            : info.bookedSlots.length
+                ? 'is-partial'
+                : '';
+
+        const slotNote = info.bookedSlots.length
+            ? `Booked: ${info.bookedSlots.join(', ')}`
+            : 'No approved bookings on this date';
+
+        return `
+            <article class="slot-card">
+                <div class="facility-thumb-wrap">
+                    <img src="${imgSrc}" alt="${name}" loading="lazy">
+                    <span class="status-pill ${statusClass}">${info.label}</span>
+                </div>
+                <div class="facility-card-body">
+                    <h3 class="facility-card-title">${icon} ${name}</h3>
+                    <div class="facility-meta">
+                        <span>📍 ${type} • ${location || 'UMT'}</span>
+                        <span>🕒 8.00 AM - 10.00 PM</span>
+                    </div>
+                    <p class="facility-slot-note">${slotNote}</p>
+                    <div class="facility-card-actions">
+                        <button type="button" class="view-details-link" onclick="openAvailabilityPreview('all')">View Details →</button>
+                        ${
+                            info.canBook
+                                ? `<button type="button" class="book-now-btn" onclick="bookFromPreview('${safeName}')">Book Now</button>`
+                                : `<button type="button" class="btn secondary" disabled>Unavailable</button>`
+                        }
+                    </div>
+                </div>
+            </article>
+        `;
+    }).join('');
+}
+
+function openAvailabilityPreview(mode = 'all') {
+    if (mode === 'Equipment Loan') {
+        availabilityFilter = 'available';
+    } else {
+        availabilityFilter = 'all';
+    }
+    availabilityOpen = true;
+
+    document.querySelectorAll('#availability-preview .filter-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === availabilityFilter);
+    });
+
+    renderAvailabilityPreview();
+    document.getElementById('availability-preview')?.scrollIntoView({ behavior: 'smooth' });
+}
+
+function closeAvailabilityPreview() {
+    availabilityOpen = false;
+    renderAvailabilityPreview();
+}
+
+function bookFromPreview(facilityName) {
+    pendingFacility = facilityName;
+    sessionStorage.setItem('umt_pending_facility', facilityName);
+    showAuth('login');
+}
+
 function homePage() {
 
     const serviceCards = [
@@ -2048,6 +2190,26 @@ function render() {
 
     if (!user && view === 'home') {
         root.innerHTML = homePage();
+
+        const dateInput = document.getElementById('previewDate');
+        if (dateInput) {
+            const today = getLocalDateStr();
+            dateInput.min = today;
+            if (!dateInput.value || dateInput.value < today) {
+                dateInput.value = today;
+            }
+        }
+        dateInput?.addEventListener('change', () => {
+            const today = getLocalDateStr();
+            dateInput.min = today;
+            if (dateInput.value && dateInput.value < today) {
+                dateInput.value = today;
+                toast('Past dates are not available.');
+            }
+            renderAvailabilityPreview();
+        });
+
+        renderAvailabilityPreview();
         return;
     }
 
