@@ -1,0 +1,1564 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="UMT Sport Centre Management System - explore sports facilities, submit booking applications and manage equipment services.">
+    <meta name="keywords" content="UMT, Sport Centre, sports facilities, facility booking, equipment loan">
+    <meta name="author" content="UMT Sport Centre Management System">
+    <title>UMT | Sport Centre Management System</title>
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="style2.css">
+
+    <!-- Bootstrap JavaScript -->
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+
+    <!-- Website JavaScript -->
+    <script src="script2.js" defer></script>
+</head>
+<body>
+    <div id="root" class="loading-screen">
+        <div class="loading-card">
+            <h2>UMT Sport Centre Management System</h2>
+            <p>Loading the website… If this message remains, enable JavaScript in your browser and reload this file.</p>
+        </div>
+    </div>
+
+    <!-- ===== TEMPLAT HTML ===== -->
+    <script type="text/html" id="tpl-badge-1"><span class="status {{value1}}">{{s}}</span></script>
+
+    <script type="text/html" id="tpl-table-1">
+    <div class="table-wrap">
+        <table>
+            <thead>
+                <tr>
+                    {{value1}}
+                </tr>
+            </thead>
+            <tbody>
+                {{value2}}
+            </tbody>
+        </table>
+    </div></script>
+
+    <script type="text/html" id="tpl-table-2"><th>{{h}}</th></script>
+
+    <script type="text/html" id="tpl-table-3"><tr><td colspan="{{length}}" class="empty">No records found.</td></tr></script>
+
+    <script type="text/html" id="tpl-head-1">
+    <div class="page-head">
+        <div>
+            
+            <h1>{{title}}</h1>
+            <div class="sub">{{sub}}</div>
+        </div>
+        {{button}}
+    </div></script>
+
+    <script type="text/html" id="tpl-stat-1">
+    <div class="stat">
+        <div class="stat-top">
+            <span>{{label}}</span>
+            <span class="stat-icon">{{ico}}</span>
+        </div>
+        <h2>{{value1}}</h2>
+        <small>{{desc}}</small>
+    </div></script>
+
+    <script type="text/html" id="tpl-shell-1">
+    <div class="portal {{value1}}">
+
+        <header class="portal-header">
+
+            <a class="portal-brand" href="#"
+               onclick="nav('dashboard');return false">
+
+                <img src="LogoUMT.png" alt="UMT Logo" class="portal-crest">
+
+                <span>
+                    <strong>UNIVERSITI MALAYSIA TERENGGANU</strong>
+                    <small>SPORT CENTRE MANAGEMENT SYSTEM</small>
+                </span>
+
+            </a>
+
+            <div class="portal-account">
+
+                <span class="portal-role">{{value2}}</span>
+
+                <span class="portal-user">{{name}}</span>
+
+                <button class="btn secondary" onclick="logout()">
+                    Log out
+                </button>
+
+            </div>
+
+        </header>
+
+        <nav class="portal-nav">
+
+            {{value3}}
+
+        </nav>
+
+        <main class="portal-content">
+            {{content}}
+        </main>
+
+        <footer class="portal-footer">
+            <span>
+                UMT SPORT CENTRE |
+                <a href="https://hepa.umt.edu.my/en/psr/"
+                   target="_blank"
+                   rel="noopener noreferrer">
+                    Contact information
+                </a>
+                |
+                <a href="mailto:psr@umt.edu.my">Email</a>
+            </span>
+
+            <span>
+                {{value4}}
+            </span>
+        </footer>
+
+    </div></script>
+
+    <script type="text/html" id="tpl-shell-2">
+                <button
+                    class="{{value1}}"
+                    onclick="nav('{{p}}')">
+
+                    {{label}}
+
+                </button>
+            </script>
+
+    <script type="text/html" id="tpl-dashboard-1">
+        {{value1}}
+
+        <div class="stats">
+
+            {{value2}}
+
+            {{value3}}
+
+            {{value4}}
+
+            {{value5}}
+
+        </div>
+
+        <div class="grid2">
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Requests Requiring Attention</h3>
+
+                    <button class="btn secondary"
+                        onclick="nav('bookings')">
+                        Review bookings
+                    </button>
+                </div>
+
+                {{value6}}
+
+            </div>
+
+            <div class="panel">
+
+                <div class="panel-head">
+                    <h3>Staff Shortcuts</h3>
+                </div>
+
+                <div class="shortcut-grid">
+
+                    <button class="btn secondary"
+                        onclick="nav('bookings')">
+                        Booking Approvals
+                    </button>
+
+                    <button class="btn secondary"
+                        onclick="nav('equipment')">
+                        Update Inventory
+                    </button>
+
+                    <button class="btn secondary"
+                        onclick="nav('returns')">
+                        Inspect Returns
+                    </button>
+
+                    <button class="btn secondary"
+                        onclick="nav('payments')">
+                        Verify Payments
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div>
+
+        <div class="panel">
+
+            <div class="panel-head">
+                <h3>Equipment Stock Overview</h3>
+
+                <button class="btn secondary"
+                    onclick="nav('equipment')">
+                    Manage Inventory
+                </button>
+            </div>
+
+            {{value7}}
+
+        </div></script>
+
+    <script type="text/html" id="tpl-dashboard-2">
+                        <tr>
+                            <td>{{id}}</td>
+                            <td>{{name}}</td>
+                            <td>{{facility}}</td>
+                            <td>{{date}}</td>
+                            <td>{{value1}}</td>
+                        </tr>
+                    </script>
+
+    <script type="text/html" id="tpl-dashboard-3">
+                    <tr>
+                        <td>{{name}}</td>
+                        <td>{{total}}</td>
+                        <td>{{available}}</td>
+                        <td>{{location}}</td>
+                        <td>{{value1}}</td>
+                    </tr>
+                </script>
+
+    <script type="text/html" id="tpl-dashboard-4">
+        {{value1}}
+
+        <div class="notice">
+            Guest applications are reviewed by Sport Centre staff.
+            Facility rental payments are made through the Treasurer's Office.
+            This portal keeps your payment records.
+        </div>
+
+        <div class="stats">
+
+            {{value2}}
+
+            {{value3}}
+
+            {{value4}}
+
+            {{value5}}
+
+        </div>
+
+        <div class="grid2">
+
+            <div class="panel">
+                <h3>My Recent Applications</h3>
+
+                {{value6}}
+            </div>
+
+            <div class="panel">
+
+                <h3>Guest Quick Actions</h3>
+
+                <div class="quick-action-list">
+
+                    <button class="btn"
+                        onclick="nav('bookings')">
+                        Submit Facility Application
+                    </button>
+
+                    <button class="btn secondary"
+                        onclick="nav('payments')">
+                        View Payment Records
+                    </button>
+
+                    <button class="btn secondary"
+                        onclick="nav('faq')">
+                        Read Booking Requirements
+                    </button>
+
+                </div>
+
+            </div>
+
+        </div></script>
+
+    <script type="text/html" id="tpl-dashboard-5">
+                        <tr>
+                            <td>{{facility}}</td>
+                            <td>{{date}}</td>
+                            <td>{{value1}}</td>
+                        </tr>
+                    </script>
+
+    <script type="text/html" id="tpl-dashboard-6">
+    {{value1}}
+
+    <div class="stats">
+
+        {{value2}}
+
+        {{value3}}
+
+        {{value4}}
+
+        {{value5}}
+
+    </div>
+
+    <div class="grid2">
+
+        <div class="panel">
+
+            <h3>My Recent Bookings</h3>
+
+            {{value6}}
+
+        </div>
+
+        <div class="panel">
+
+            <h3>Student Quick Actions</h3>
+
+            <div class="quick-action-list">
+
+                <button class="btn"
+                    onclick="nav('bookings')">
+                    Book a Sports Facility
+                </button>
+
+                <button class="btn secondary"
+                    onclick="nav('loans')">
+                    Request Equipment Loan
+                </button>
+
+                <button class="btn secondary"
+                    onclick="nav('facilities')">
+                    Explore Facilities
+                </button>
+
+            </div>
+
+        </div>
+
+    </div></script>
+
+    <script type="text/html" id="tpl-dashboard-7">
+                    <tr>
+                        <td>{{facility}}</td>
+                        <td>{{date}}</td>
+                        <td>{{value1}}</td>
+                        <td>{{value2}}</td>
+                    </tr>
+                </script>
+
+    <script type="text/html" id="tpl-facilities-page-1">
+        {{value1}}
+
+        <div class="panel">
+
+            <h3>Facility Register</h3>
+
+            {{value2}}
+
+        </div></script>
+
+    
+
+<script type="text/html" id="tpl-facilities-page-2">
+    <form class="facility-add-form"
+          onsubmit="event.preventDefault(); addFacility()">
+
+        <h3>Add New Facility</h3>
+
+        <div class="facility-form-grid">
+
+            <div class="field">
+                <label>Facility Name *</label>
+                <input id="facilityName"
+                       type="text"
+                       placeholder="e.g. Volleyball Court"
+                       required>
+            </div>
+
+            <div class="field">
+                <label>Facility Type *</label>
+                <select id="facilityType" required>
+                    <option value="">Select Type</option>
+                    <option value="Indoor Court">Indoor Court</option>
+                    <option value="Outdoor Court">Outdoor Court</option>
+                    <option value="Sports Field">Sports Field</option>
+                    <option value="Aquatic Facility">Aquatic Facility</option>
+                    <option value="Fitness Facility">Fitness Facility</option>
+                    <option value="Other">Other</option>
+                </select>
+            </div>
+
+            <div class="field">
+                <label>Location *</label>
+                <input id="facilityLocation"
+                       type="text"
+                       placeholder="e.g. Sports Complex"
+                       required>
+            </div>
+
+            <div class="field">
+                <label>Condition</label>
+                <select id="facilityCondition">
+                    <option value="Good">Good</option>
+                    <option value="Under Maintenance">Under Maintenance</option>
+                    <option value="Damaged">Damaged</option>
+                </select>
+            </div>
+
+        </div>
+
+        <button class="btn" type="submit">
+            + Add Facility
+        </button>
+
+    </form>
+</script>
+    
+<script type="text/html" id="tpl-facilities-page-3">
+    <tr>
+        <td>F{{value1}}</td>
+        <td>{{value2}}</td>
+        <td>{{value3}}</td>
+        <td>{{value5}}</td>
+        <td>{{value4}}</td>
+        <td>{{value6}}</td>
+        <td>
+            <select onchange="editFacilityCondition({{i}}, this.value)">
+                <option value="Good" {{goodSelected}}>Good</option>
+                <option value="Damaged" {{damagedSelected}}>Damaged</option>
+                <option value="Under Maintenance" {{maintenanceSelected}}>Under Maintenance</option>
+            </select>
+        </td>
+    </tr>
+</script>
+
+    <script type="text/html" id="tpl-facilities-page-4">
+    {{value1}}
+
+    <div class="facility-grid">
+
+        {{value2}}
+
+    </div></script>
+
+    <script type="text/html" id="tpl-facilities-page-5"><button class="btn" onclick="nav('bookings')">Make a Booking</button></script>
+
+    <script type="text/html" id="tpl-facilities-page-6">
+            <div class="facility-card">
+
+                <div class="facility-art">{{value1}}</div>
+
+                <div class="facility-info">
+
+                    <h3>{{value2}}</h3>
+
+                    <p>{{value3}}</p>
+
+                    <div class="facility-foot">
+
+                        {{value4}}
+
+                        <button class="btn secondary"
+                            onclick="openBooking('{{value5}}')"
+                            {{value6}}>
+                            Book Now
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+        </script>
+
+    <script type="text/html" id="tpl-booking-form-1">
+    <div class="panel">
+
+        <h3>Facility Booking Application</h3>
+
+        <form onsubmit="submitBooking(event)">
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>Applicant Name</label>
+                    <input name="name" required value="{{name}}">
+                </div>
+
+                <div class="field" style="display: {{categoryDisplay}}">
+                    <label>User Category</label>
+                    <select name="type" {{categoryDisabled}}>
+                        <option value="">Select category</option>
+                        <option>Government Organisation</option>
+                        <option>Private Organisation</option>
+                    </select>
+                </div>
+
+                <input type="hidden" name="type" value="UMT User" {{umtDisabled}}>
+
+                <div class="field">
+                    <label>Facility</label>
+
+                    <select name="facility" required>
+                        {{value1}}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Booking Date</label>
+                    <input name="date" type="date" required onchange="syncBookingTimeLimits(this.form)">
+                </div>
+
+                <div class="field">
+                    <label>Start Time</label>
+                    <select name="start" required onchange="syncBookingTimeLimits(this.form)">
+                        <option value="">Select start time</option>
+                </select>
+                </div>
+
+                <div class="field">
+                    <label>End Time</label>
+                    <select name="end" required onchange="syncBookingTimeLimits(this.form)">
+                        <option value="">Select end time</option>
+                </select>
+                </div>
+                <small id="bookingTimeHint" style="color:#c34d4d;display:none;"></small>
+
+                <div class="field full">
+                    <label>Purpose / Programme Details</label>
+                    <textarea name="purpose" rows="3" required></textarea>
+                </div>
+
+            </div>
+
+            <div class="notice">
+                Your request will be sent to Sport Staff for review.
+                A booking is only confirmed after approval.
+                Cancellation requests must be submitted at least one week
+                before the scheduled programme.
+            </div>
+
+            <div class="form-actions">
+                <button type="reset" class="btn secondary">Clear</button>
+                <button class="btn">Submit Booking Request</button>
+            </div>
+
+        </form>
+
+    </div></script>
+
+    <script type="text/html" id="tpl-booking-form-2">
+                            <option {{value1}}>
+                                {{value2}}
+                            </option>
+                        </script>
+
+    <script type="text/html" id="tpl-bookings-page-1">
+        <tr>
+            <td><b>{{id}}</b></td>
+            <td>{{name}}</td>
+            <td>{{facility}}</td>
+            <td>{{date}}</td>
+            <td>{{value1}}</td>
+            <td>{{value2}}</td>
+
+            {{value3}}
+
+        </tr>
+    </script>
+
+    <script type="text/html" id="tpl-bookings-page-2">
+                <td>
+                    {{value1}}
+                </td>
+            </script>
+
+    <script type="text/html" id="tpl-bookings-page-3">
+                        <button class="btn teal"
+                            onclick="setBooking({{value1}}, 'Approved')">
+                            Approve
+                        </button>
+
+                        <button class="btn danger"
+                            onclick="setBooking({{value2}}, 'Rejected')">
+                            Reject
+                        </button>
+                    </script>
+
+    <script type="text/html" id="tpl-bookings-page-4">
+        {{value1}}
+
+        <div class="panel">
+
+            <h3>Facility Booking Applications</h3>
+
+            {{value2}}
+
+        </div></script>
+
+    <script type="text/html" id="tpl-bookings-page-5">
+    {{value1}}
+
+    <div class="grid2">
+
+        <div>{{value2}}</div>
+
+        <div class="panel">
+
+            <h3>My Application Status</h3>
+
+            {{value3}}
+
+        </div>
+
+    </div></script>
+
+    <script type="text/html" id="tpl-bookings-page-6">
+        <tr>
+            <td>{{id}}</td>
+            <td>{{facility}}</td>
+            <td>{{date}}</td>
+            <td>{{value1}}</td>
+            <td>{{value2}}</td>
+        </tr>
+    </script>
+
+    <script type="text/html" id="tpl-bookings-page-7">
+
+        <button class="btn danger"
+            onclick="markNoShow({{value1}})">
+            Mark No-show
+        </button>
+
+    </script>
+
+    <script type="text/html" id="tpl-equipment-page-1">
+        <tr>
+            <td><b>{{id}}</b></td>
+            <td>{{name}}</td>
+            <td>{{category}}</td>
+            <td>{{total}}</td>
+            <td>{{available}}</td>
+            <td>{{location}}</td>
+            <td>{{value1}}</td>
+
+            {{value2}}
+
+        </tr>
+    </script>
+
+    <script type="text/html" id="tpl-equipment-page-2">
+                <td>
+                    <button class="btn secondary"
+                        onclick="editStock({{i}})">
+                        Update Stock
+                    </button>
+                </td>
+            </script>
+
+    <script type="text/html" id="tpl-equipment-page-3">
+    {{value1}}
+
+    <div class="stats">
+
+        {{value2}}
+
+        {{value3}}
+
+        {{value4}}
+
+        {{value5}}
+
+    </div>
+
+    <div class="panel">
+
+        {{value6}}
+
+    </div></script>
+
+    <script type="text/html" id="tpl-equipment-page-4">
+        <button class="btn" onclick="addEquipment()">+ Add Equipment</button>
+    </script>
+
+    <script type="text/html" id="tpl-loans-page-1">
+    {{value1}}
+
+    {{value2}}
+
+    <div class="panel">
+
+        <h3>Equipment Loan Records</h3>
+
+        {{value3}}
+
+    </div></script>
+
+    <script type="text/html" id="tpl-loans-page-2">
+        <div class="panel">
+
+            <h3>New Equipment Loan Request</h3>
+
+            <form onsubmit="submitLoan(event)">
+
+                <div class="form-grid">
+
+                    <div class="field">
+                        <label>Applicant Name</label>
+                        <input name="name" value="{{name}}" required>
+                    </div>
+
+                    <div class="field">
+                        <label>Equipment</label>
+
+                        <select name="item">
+                            {{value1}}
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label>Quantity</label>
+                        <input name="qty" type="number" min="1" value="1" required>
+                    </div>
+
+                    <div class="field">
+                        <label>Expected Return Date</label>
+                        <input name="due" type="date" min="{{minDate}}" required>                    </div>
+
+                </div>
+
+                <div class="form-actions">
+                    <button class="btn">Submit Loan Request</button>
+                </div>
+
+            </form>
+
+        </div>
+    </script>
+
+    <script type="text/html" id="tpl-loans-page-3">
+                                <option>{{name}}</option>
+                            </script>
+
+    <script type="text/html" id="tpl-loans-page-4">
+                <tr>
+                    <td>{{id}}</td>
+                    <td>{{name}}</td>
+                    <td>{{item}}</td>
+                    <td>{{qty}}</td>
+                    <td>{{due}}</td>
+                    <td>{{value1}}</td>
+
+                    <td>
+                        {{value2}}
+                    </td>
+
+                </tr>
+            </script>
+
+    
+<script type="text/html" id="tpl-loans-page-5">
+    <button class="btn teal"
+        onclick="approveLoan({{value1}})">
+        Approve
+    </button>
+
+    <button class="btn danger"
+        onclick="rejectLoan({{value2}})">
+        Reject
+    </button>
+</script>
+
+
+    <script type="text/html" id="tpl-returns-page-1">
+        {{value1}}
+
+        <div class="notice">
+            Please bring borrowed equipment to the Sport Centre counter
+            for inspection. Staff will record whether the item is in
+            good, damaged or lost condition.
+        </div>
+
+        <div class="panel">
+
+            <h3>My Equipment Loans</h3>
+
+            {{value2}}
+
+        </div></script>
+
+    <script type="text/html" id="tpl-returns-page-2">
+                    <tr>
+                        <td>{{id}}</td>
+                        <td>{{item}}</td>
+                        <td>{{qty}}</td>
+                        <td>{{due}}</td>
+                        <td>{{value1}}</td>
+                    </tr>
+                </script>
+
+    
+<script type="text/html" id="tpl-returns-page-3">
+    {{value1}}
+
+    <div class="panel">
+        <h3>Record Equipment Return</h3>
+
+        <form onsubmit="submitReturn(event)">
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>Select Approved Loan</label>
+                    <select name="loanId" required>
+                        <option value="">Select Loan ID</option>
+                        {{value2}}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Return Quantity</label>
+                    <input
+                        type="number"
+                        name="qty"
+                        min="1"
+                        value="1"
+                        required
+                    >
+                </div>
+
+                <div class="field">
+                    <label>Condition on Return</label>
+                    <select name="condition" required>
+                        <option value="Good">Good</option>
+                        <option value="Damaged">Damaged</option>
+                        <option value="Lost">Lost</option>
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Inspection Notes</label>
+                    <input
+                        name="notes"
+                        placeholder="Optional notes"
+                    >
+                </div>
+
+            </div>
+
+            <div class="notice">
+                Good equipment will be returned to available inventory.
+                Damaged equipment requires disposal review.
+                Lost equipment requires replacement.
+            </div>
+
+            <div class="form-actions">
+                <button class="btn">Record Return</button>
+            </div>
+        </form>
+    </div>
+
+    <div class="panel">
+        <h3>Return History</h3>
+        {{value3}}
+    </div>
+    {{value4}}
+</script>
+
+<script type="text/html" id="tpl-returns-page-4">
+    <option value="{{id}}">
+        {{id}} | {{name}} | {{item}} | Remaining: {{remaining}}
+    </option>
+</script>
+
+
+    
+<script type="text/html" id="tpl-returns-page-5">
+    <tr>
+        <td>{{id}}</td>
+        <td>{{name}}</td>
+        <td>{{item}}</td>
+        <td>{{qty}}</td>
+        <td>{{value1}}</td>
+        <td>{{value2}}</td>
+        <td>{{value3}}</td>
+    </tr>
+</script>
+
+<script type="text/html" id="tpl-returns-page-6">
+    <div class="panel">
+        <h3>Equipment Replacement</h3>
+
+        <p>
+            Record replacement equipment for lost items.
+            Replacement must meet the original equipment requirements.
+        </p>
+
+        <form onsubmit="submitReplacement(event)">
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>Select Lost Equipment</label>
+                    <select name="returnId" onchange="onLostEquipmentChange(this)" required>                        <option value="">Select Return ID</option>
+                        {{value1}}
+                    </select>
+                </div>
+
+                <div class="field">
+                    <label>Replacement Equipment Name</label>
+                    <input name="name" required>
+                </div>
+
+                <div class="field">
+                    <label>Equipment Category</label>
+                    <input name="category" required>
+                </div>
+
+                <div class="field">
+                    <label>Brand</label>
+                    <input name="brand" required>
+                </div>
+
+                <div class="field">
+                    <label>Quantity</label>
+                    <input type="number" name="qty" min="1" required>
+                </div>
+
+                <div class="field">
+                    <label>Specifications</label>
+                    <input name="specs" required>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button class="btn">Submit Replacement</button>
+            </div>
+        </form>
+    </div>
+</script>
+
+
+    <script type="text/html" id="tpl-payments-page-1">
+    <div class="panel">
+
+        <h3>Guest Rental Rate Information</h3>
+
+        {{value1}}
+
+    </div></script>
+
+    <script type="text/html" id="tpl-payments-page-2">
+                <tr>
+                    <td>{{value1}}</td>
+                    <td>{{value2}}</td>
+                    <td>{{value3}}</td>
+                </tr>
+            </script>
+
+    <script type="text/html" id="tpl-payments-page-3">
+    <div class="panel">
+
+        <h3>Record Payment Information</h3>
+
+        <form onsubmit="submitPayment(event)">
+
+            <div class="form-grid">
+
+                <div class="field">
+                    <label>Applicant / Organisation</label>
+                    <input name="name" required>
+                </div>
+
+                <div class="field">
+                    <label>Purpose</label>
+                    <input name="purpose" required>
+                </div>
+
+                <div class="field">
+                    <label>Amount (RM)</label>
+                    <input name="amount" type="number" min="0" step=".01" required>
+                </div>
+
+                <div class="field">
+                    <label>Payment Date</label>
+                    <input name="date" type="date" required>
+                </div>
+
+                <div class="field">
+                    <label>Payment Status</label>
+
+                    <select name="status">
+                        <option>Pending</option>
+                        <option>Paid</option>
+                    </select>
+                </div>
+
+            </div>
+
+            <div class="form-actions">
+                <button class="btn">Save Payment Record</button>
+            </div>
+
+        </form>
+
+    </div></script>
+
+    <script type="text/html" id="tpl-payments-page-4">
+    {{value1}}
+
+    {{value2}}
+
+    <div class="notice">
+        Payments are made through the Treasurer's Office after the
+        programme has been completed. Sport Centre personnel do not
+        collect cash directly. This module records payment information;
+        it does not process online payments.
+    </div>
+
+    {{staffForm}}
+
+    <div class="panel">
+
+        <h3>
+            {{value3}}
+        </h3>
+
+        {{value4}}
+
+    </div></script>
+
+    <script type="text/html" id="tpl-payments-page-5">
+                <tr>
+                    <td>{{id}}</td>
+                    <td>{{name}}</td>
+                    <td>{{purpose}}</td>
+                    <td>RM {{value1}}</td>
+                    <td>{{date}}</td>
+                    <td>{{value2}}</td>
+
+                    <td>
+                        {{value3}}
+                    </td>
+
+                </tr>
+            </script>
+
+    <script type="text/html" id="tpl-payments-page-6">
+    <button class="btn teal"
+        onclick="verifyPayment({{value1}})">
+        Verify
+    </button>
+</script>
+
+    <script type="text/html" id="tpl-faq-page-1">
+    {{value1}}
+
+    <div class="panel faq">
+
+        <div class="panel-head">
+
+            <h3>Frequently Asked Questions</h3>
+
+            <select class="language-select"
+                onchange="changeLanguage(this.value)">
+                <option value="en" {{value2}}>
+                    English
+                </option>
+
+                <option value="ms" {{value3}}>
+                    Bahasa Melayu
+                </option>
+
+            </select>
+
+        </div>
+
+        {{value4}}
+
+    </div></script>
+
+    <script type="text/html" id="tpl-faq-page-2">
+            <details>
+                <summary>{{value1}}</summary>
+                <p>{{value2}}</p>
+            </details>
+        </script>
+
+    
+<script type="text/html" id="tpl-home-page-1">
+<div class="wire-home">
+
+    <!-- HEADER -->
+    <header class="wire-header" id="home">
+
+        <a class="wire-brand" href="#home">
+
+            <img
+                src="LogoUMT.png"
+                alt="Universiti Malaysia Terengganu Logo"
+                class="wire-logo-img">
+
+            <span class="wire-brand-text">
+                <strong>UNIVERSITI MALAYSIA TERENGGANU</strong>
+                <small>SPORT CENTRE MANAGEMENT SYSTEM</small>
+            </span>
+
+        </a>
+
+        <div class="wire-header-actions">
+            <button class="btn secondary"
+                onclick="showAuth('login')">
+                LOGIN
+            </button>
+
+            <button class="btn"
+                onclick="showAuth('register')">
+                REGISTER
+            </button>
+        </div>
+
+    </header>
+
+    <!-- NAVIGATION -->
+    <nav class="wire-nav">
+        <a class="active" href="#home">HOME</a>
+        <a href="#services">SERVICES</a>
+        <a href="#facilities">FACILITIES</a>
+        <a href="#faq">FAQ</a>
+        <a href="#contact">CONTACT</a>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="wire-main">
+
+        <!-- HERO SECTION -->
+        <section class="wire-hero">
+
+            <div class="wire-hero-content">
+
+                <span class="wire-eyebrow">
+                    UNIVERSITI MALAYSIA TERENGGANU
+                </span>
+
+                <h1>
+                    SPORTS &amp; RECREATION
+                    CENTRE
+                </h1>
+
+                <p>
+                    Discover sports facilities, manage bookings
+                    and access recreation services through the
+                    UMT Sport Centre Management System.
+                </p>
+
+                <div class="wire-welcome-actions">
+
+                    <button class="btn"
+                        onclick="document.getElementById('facilities').scrollIntoView({behavior:'smooth'})">
+                        EXPLORE FACILITIES
+                    </button>
+
+                    <button class="btn secondary"
+                        onclick="showAuth('login')">
+                        ACCESS SYSTEM
+                    </button>
+
+                </div>
+
+            </div>
+
+        </section>
+
+        <!-- SERVICES -->
+        <section id="services" class="wire-section">
+
+            <div class="wire-section-heading">
+                <span>WHAT WE OFFER</span>
+                <h2>OUR SERVICES</h2>
+                <p>
+                    Access the sports centre services
+                    through one convenient platform.
+                </p>
+            </div>
+
+            <div class="wire-service-grid">
+                {{value1}}
+            </div>
+
+        </section>
+
+        <!-- FACILITIES -->
+        <section id="facilities"
+            class="wire-section wire-facility-section">
+
+            <div class="wire-section-heading">
+                <span>EXPLORE OUR CENTRE</span>
+                <h2>SPORT FACILITIES</h2>
+                <p>
+                    Explore the facilities available
+                    at UMT Sport Centre.
+                </p>
+            </div>
+
+            <div class="wire-facility-list">
+                {{value2}}
+            </div>
+
+        </section>
+
+        <!-- FAQ -->
+        <section id="faq" class="wire-section wire-faq-section">
+
+            <div class="wire-section-heading">
+                <span>NEED ASSISTANCE?</span>
+                <h2>FREQUENTLY ASKED QUESTIONS</h2>
+            </div>
+
+            <div class="wire-faq-list">
+
+                <details>
+                    <summary>
+                        How can I book a sports facility?
+                    </summary>
+                    <p>
+                        Register or log in to your account,
+                        select Facility Booking and submit
+                        your booking application.
+                    </p>
+                </details>
+
+                <details>
+                    <summary>
+                        How can I borrow sports equipment?
+                    </summary>
+                    <p>
+                        Log in to your account and submit
+                        an Equipment Loan application.
+                    </p>
+                </details>
+
+                <details>
+                    <summary>
+                        How do I check my booking status?
+                    </summary>
+                    <p>
+                        Log in and visit your dashboard
+                        to check your application status.
+                    </p>
+                </details>
+
+            </div>
+
+        </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="wire-footer" id="contact">
+
+        <div>
+            <strong>UMT SPORT CENTRE</strong>
+            <p>
+                Universiti Malaysia Terengganu
+            </p>
+        </div>
+
+        <div class="wire-footer-links">
+
+            <a href="https://www.umt.edu.my/"
+                target="_blank"
+                rel="noopener noreferrer">
+                UMT Official Website
+            </a>
+
+            <a href="https://hepa.umt.edu.my/en/psr/"
+                target="_blank"
+                rel="noopener noreferrer">
+                Sport Centre
+            </a>
+
+            <a href="mailto:psr@umt.edu.my">
+                psr@umt.edu.my
+            </a>
+
+        </div>
+
+        <small>
+            © 2026 Universiti Malaysia Terengganu.
+            All rights reserved.
+        </small>
+
+    </footer>
+
+</div>
+</script>
+
+
+    <script type="text/html" id="tpl-home-page-2">
+                        <article class="wire-service-card">
+
+                            <div class="wire-service-icon">
+                                {{icon}}
+                            </div>
+
+                            <div class="wire-service-copy">
+
+                                <h3>{{title}}</h3>
+
+                                <p>{{desc}}</p>
+
+                                <button onclick="showAuth('login')">
+                                    [ VIEW MORE ]
+                                </button>
+
+                            </div>
+
+                        </article>
+                    </script>
+
+    <script type="text/html" id="tpl-home-page-3">
+                        <div>
+                            <span>{{value1}}</span>
+                            <strong>{{value2}}</strong>
+                        </div>
+                    </script>
+
+    
+<script type="text/html" id="tpl-render-1">
+    <div class="auth-heading">
+        <div class="eyebrow">CREATE YOUR ACCOUNT</div>
+        <h1>Register Account</h1>
+        <p>
+            Register to access UMT Sport Centre facilities
+            and services.
+        </p>
+    </div>
+
+    <form class="auth-form-grid"
+          onsubmit="event.preventDefault();registerAccount()">
+
+        <div class="field">
+            <label>Full Name *</label>
+            <input id="registerName"
+                   type="text"
+                   placeholder="Enter your full name"
+                   required
+                   maxlength="60">
+        </div>
+
+        <div class="field">
+            <label>Username *</label>
+            <input id="registerUsername"
+                   type="text"
+                   placeholder="Create a username"
+                   required
+                   minlength="4"
+                   maxlength="20">
+        </div>
+
+        <div class="field">
+            <label>Email Address</label>
+            <input id="registerEmail"
+                   type="email"
+                   placeholder="example@email.com">
+        </div>
+
+        <div class="field">
+            <label>Phone Number</label>
+            <input id="registerPhone"
+                   type="tel"
+                   placeholder="Enter phone number">
+        </div>
+
+        <div class="field">
+            <label>Account Type *</label>
+            <select id="registerRole" required>
+                <option value="UMT User">UMT User</option>
+                <option value="Guest">Guest</option>
+            </select>
+        </div>
+
+        <div class="field">
+            <label>Organisation</label>
+            <input id="registerOrganisation"
+                   type="text"
+                   placeholder="Organisation name (if applicable)">
+        </div>
+
+        <div class="field">
+            <label>Password *</label>
+            <input id="registerPassword"
+                   type="password"
+                   placeholder="Minimum 8 characters"
+                   required
+                   minlength="8">
+        </div>
+
+        <div class="field">
+            <label>Confirm Password *</label>
+            <input id="confirmPassword"
+                   type="password"
+                   placeholder="Re-enter your password"
+                   required>
+        </div>
+
+        <button class="btn auth-submit" type="submit">
+            Create Account →
+        </button>
+    </form>
+
+    <div class="demo-note">
+        Already have an account?
+        <a href="#"
+           onclick="showAuth('login');return false">
+            Sign In
+        </a>
+    </div>
+</script>
+
+
+    
+<script type="text/html" id="tpl-render-2">
+    <div class="auth-heading">
+        <div class="eyebrow">UNIVERSITI MALAYSIA TERENGGANU</div>
+
+        <h1>Welcome Back</h1>
+
+        <p>
+            Sign in to access your UMT Sport Centre account
+            and manage your activities.
+        </p>
+    </div>
+
+    <form onsubmit="event.preventDefault();login()">
+
+        <div class="field">
+            <label>Username *</label>
+            <input id="loginUsername"
+                   type="text"
+                   placeholder="Enter your username"
+                   required>
+        </div>
+
+        <div class="field">
+        <label>Password *</label>
+        <input id="loginPassword"
+            type="password"
+            placeholder="Enter your password"
+            required>
+    </div>
+
+    <div style="text-align: right; margin-top: 6px;">
+        <a href="#" onclick="event.preventDefault(); openForgotPasswordModal();" style="font-size: 0.85rem;">
+            Forgot password?
+        </a>
+    </div>
+
+        <p id="loginError" style="color: #dc2626; font-size: 0.9rem; margin: 8px 0 0; display: none;"></p>
+
+        <button class="btn auth-submit" type="submit">
+            Sign In →
+        </button>
+
+    </form>
+
+    <div class="demo-note">
+        Don't have an account?
+        <a href="#"
+           onclick="showAuth('register');return false">
+            Create an account
+        </a>
+    </div>
+
+    <div class="demo-account">
+        <strong>Staff Demo Account</strong>
+        <p>Username: staff</p>
+        <p>Password: Staff@123</p>
+    </div>
+</script>
+
+
+    <script type="text/html" id="tpl-render-3">
+        <div class="login-screen">
+
+            <button class="auth-home-btn"
+                onclick="showHome()">
+                ← Back to Homepage
+            </button>
+
+            <div class="login-card">
+
+                <div class="login-logo">
+
+                    <img src="LogoUMT.png"
+                        alt="UMT Logo"
+                        class="login-umt-logo">
+
+                    <div>
+                        <b class="login-brand-name">SPORT CENTRE</b>
+                        <small class="login-brand-subtitle">
+                            MANAGEMENT SYSTEM
+                        </small>
+                    </div>
+
+                </div>
+
+                {{authContent}}
+
+                <div class="demo-note">
+                    Prototype version: accounts are saved
+                    in this browser only.
+                </div>
+
+            </div>
+
+        </div></script>
+
+    <script type="text/html" id="tpl-app-1">
+        <div class="error-screen">
+            <h2>Website could not start</h2>
+            <p>
+                Please open this HTML file using the latest
+                Google Chrome or Microsoft Edge.
+            </p>
+            <pre class="error-details"></pre>
+        </div>
+    </script>
+
+    <div id="forgotModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
+  <div style="background:#fff; padding:24px; border-radius:8px; width:100%; max-width:380px;">
+    <h3 style="margin-top:0;">Reset Password</h3>
+    <label for="resetUsername">Username</label>
+    <input id="resetUsername" type="text" style="width:100%; margin:6px 0 12px; padding:8px;" />
+    <label for="resetNewPassword">New Password</label>
+    <input id="resetNewPassword" type="password" style="width:100%; margin:6px 0 12px; padding:8px;" />
+    <label for="resetConfirmPassword">Confirm New Password</label>
+    <input id="resetConfirmPassword" type="password" style="width:100%; margin:6px 0 12px; padding:8px;" />
+    <div id="resetError" style="display:none; color:#dc2626; margin-bottom:12px; font-size:14px;"></div>
+    <div style="display:flex; gap:8px; justify-content:flex-end;">
+      <button type="button" onclick="closeForgotPasswordModal()">Cancel</button>
+      <button type="button" onclick="submitForgotPassword()">Save Password</button>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>
