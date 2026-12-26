@@ -1172,13 +1172,8 @@
                 <div class="wire-welcome-actions">
 
                     <button class="btn"
-                        onclick="document.getElementById('facilities').scrollIntoView({behavior:'smooth'})">
+                        onclick="openAvailabilityPreview('all')">
                         EXPLORE FACILITIES
-                    </button>
-
-                    <button class="btn secondary"
-                        onclick="showAuth('login')">
-                        ACCESS SYSTEM
                     </button>
 
                 </div>
@@ -1204,6 +1199,26 @@
             </div>
 
         </section>
+
+        <section id="availability-preview" class="wire-section availability-section" hidden>
+    <div class="wire-section-heading">
+        <span>LIVE AVAILABILITY</span>
+        <h2>FACILITY AVAILABILITY</h2>
+        <p>Check facility status and approved slots.</p>
+    </div>
+
+    <div class="availability-controls">
+        <input id="previewDate" type="date" class="form-control" style="max-width:200px;">
+        <div class="filter-bar">
+            <button type="button" class="filter-btn active" data-filter="all">All</button>
+            <button type="button" class="filter-btn" data-filter="indoor">Indoor</button>
+            <button type="button" class="filter-btn" data-filter="outdoor">Outdoor</button>
+            <button type="button" class="filter-btn" data-filter="available">Available</button>
+        </div>
+    </div>
+
+    <div id="availabilityGrid" class="availability-grid"></div>
+</section>
 
         <!-- FACILITIES -->
         <section id="facilities"
@@ -1472,8 +1487,7 @@
         </a>
     </div>
 
-        <p id="loginError" style="color: #dc2626; font-size: 0.9rem; margin: 8px 0 0; display: none;"></p>
-
+    <p id="loginError" class="login-error" style="display: none;"></p>
         <button class="btn auth-submit" type="submit">
             Sign In →
         </button>
