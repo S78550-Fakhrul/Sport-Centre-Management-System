@@ -304,30 +304,52 @@ function stat(label, value, ico, desc) {
 // LOGIN AND REGISTRATION
 // ==========================================
 
+
 function login() {
-    let username = $('#loginUsername').value.trim().toLowerCase();
-    let password = $('#loginPassword').value;
+    const username = $('#loginUsername').value.trim().toLowerCase();
+    const password = $('#loginPassword').value;
 
     const errEl = document.getElementById('loginError');
-    if (errEl) {
-    errEl.classList.remove('login-error--success');
-    errEl.style.display = 'none';
-    errEl.textContent = '';
-}
 
-    let account = authUsers.find(
-        x => x.username.toLowerCase() === username &&
-             x.password === password
+    if (errEl) {
+        errEl.classList.remove('login-error--success');
+        errEl.style.display = 'none';
+        errEl.textContent = '';
+    }
+
+    // Refresh account list from localStorage before checking login
+    authUsers = get('auth_users', []);
+
+    const account = authUsers.find(
+        x => String(x.username || '').trim().toLowerCase() === username &&
+             String(x.password || '') === password
     );
 
+    
     if (!account) {
-    if (errEl) {
-        errEl.textContent = 'Wrong username or password. Please try again.';
-        errEl.style.display = 'block';
+        const registeredAccount = authUsers.find(
+            x => String(x.username || '').trim().toLowerCase() === username
+        );
+
+        if (errEl) {
+            if (!registeredAccount) {
+                errEl.textContent = 'This account is not registered. Please create an account first.';
+            } else {
+                errEl.textContent = 'Wrong password. Please try again.';
+            }
+
+            errEl.style.display = 'block';
+        }
+
+        toast(
+            !registeredAccount
+                ? 'Account is not registered'
+                : 'Incorrect password'
+        );
+
+        return;
     }
-    toast('Incorrect username or password');
-    return;
-}
+
 
     user = {
         name: account.name,
@@ -340,13 +362,16 @@ function login() {
 
     render();
 
-    const savedFacility = pendingFacility || sessionStorage.getItem('umt_pending_facility');
-if (savedFacility && user.role !== 'Sport Staff') {
-    pendingFacility = '';
-    sessionStorage.removeItem('umt_pending_facility');
-    openBooking(savedFacility);
+    const savedFacility =
+        pendingFacility || sessionStorage.getItem('umt_pending_facility');
+
+    if (savedFacility && user.role !== 'Sport Staff') {
+        pendingFacility = '';
+        sessionStorage.removeItem('umt_pending_facility');
+        openBooking(savedFacility);
+    }
 }
-}
+
 
 function openForgotPasswordModal() {
     const modal = document.getElementById('forgotModal');
