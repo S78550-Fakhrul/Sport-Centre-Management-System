@@ -902,58 +902,89 @@
     </tr>
 </script>
 
+
 <script type="text/html" id="tpl-returns-page-6">
     <div class="panel">
         <h3>Equipment Replacement</h3>
 
         <p>
-            Record replacement equipment for lost items.
-            Replacement must meet the original equipment requirements.
+            Select a lost equipment record and verify that the
+            replacement equipment meets the original requirements.
         </p>
 
         <form onsubmit="submitReplacement(event)">
+
             <div class="form-grid">
 
                 <div class="field">
                     <label>Select Lost Equipment</label>
-                    <select name="returnId" onchange="onLostEquipmentChange(this)" required>                        <option value="">Select Return ID</option>
+                    <select name="returnId"
+                            onchange="onLostEquipmentChange(this)"
+                            required>
+                        <option value="">Select Return ID</option>
                         {{value1}}
                     </select>
                 </div>
 
                 <div class="field">
-                    <label>Replacement Equipment Name</label>
-                    <input name="name" required>
+                    <label>Equipment Name</label>
+                    <input id="replacementName" type="text" readonly>
                 </div>
 
                 <div class="field">
-                    <label>Equipment Category</label>
-                    <input name="category" required>
+                    <label>Category</label>
+                    <input id="replacementCategory" type="text" readonly>
                 </div>
 
                 <div class="field">
                     <label>Brand</label>
-                    <input name="brand" required>
+                    <input id="replacementBrand" type="text" readonly>
                 </div>
 
                 <div class="field">
-                    <label>Quantity</label>
-                    <input type="number" name="qty" min="1" required>
+                    <label>Price per Unit (RM)</label>
+                    <input id="replacementPrice" type="text" readonly>
                 </div>
 
                 <div class="field">
-                    <label>Specifications</label>
-                    <input name="specs" required>
+                    <label>Original Specifications</label>
+                    <input id="replacementSpecs" type="text" readonly>
+                </div>
+
+                <div class="field">
+                    <label>Quantity Lost</label>
+                    <input id="replacementLostQty" type="number" readonly>
+                </div>
+
+                <div class="field">
+                    <label>Remaining Quantity to Replace</label>
+                    <input id="replacementRemainingQty" type="number" readonly>
+                </div>
+
+                <div class="field">
+                    <label>Verified Replacement Quantity</label>
+                    <input
+                        id="replacementQty"
+                        type="number"
+                        name="qty"
+                        min="1"
+                        required
+                        disabled
+                    >
                 </div>
 
             </div>
 
             <div class="form-actions">
-                <button class="btn">Submit Replacement</button>
+                <button class="btn" id="replacementSubmit" disabled>
+                    Submit Replacement
+                </button>
             </div>
+
         </form>
     </div>
 </script>
+
 
 
     <script type="text/html" id="tpl-payments-page-1">

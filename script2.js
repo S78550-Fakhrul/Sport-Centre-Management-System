@@ -1620,38 +1620,61 @@ function returnsPage() {
                     qty: r.qty,
                     value1: badge(r.condition),
                     value2: r.notes || '—',
-                    value3: r.condition === 'Lost'
-                        ? replacements.some(x => x.returnId === r.id)
-                        ? 'Replacement received'
-                        : 'Replacement required'
-                    : r.condition === 'Damaged'
-                        ? 'Disposal pending'
-                        : 'Inventory updated'
+                    value3: (() => {
+                        if (r.condition === 'Lost') {
+
+                            const replacedQty = replacements
+                                .filter(x => x.returnId === r.id)
+                                .reduce((sum, x) => sum + Number(x.qty || 0), 0);
+
+                            if (replacedQty === 0) {
+                                return 'Replacement Required';
+                            }
+
+                            if (replacedQty >= Number(r.qty)) {
+                                return 'Fully Replaced';
+                            }
+
+                            return 'Partially Replaced';
+                        }
+
+                        if (r.condition === 'Damaged') {
+                            return 'Disposal Pending';
+                        }
+
+                        return 'Inventory Updated';
+                    })()
                 })
             )
         ),
 
+        
         // EQUIPMENT REPLACEMENT FORM
 
         value4: returns.some(r =>
             r.condition === 'Lost' &&
-            !replacements.some(x => x.returnId === r.id)
+            r.qty > replacements
+                .filter(x => x.returnId === r.id)
+                .reduce((sum, x) => sum + Number(x.qty || 0), 0)
         )
             ? tpl('tpl-returns-page-6', {
                 value1: returns
                     .filter(r =>
                         r.condition === 'Lost' &&
-                        !replacements.some(x => x.returnId === r.id)
+                        r.qty > replacements
+                            .filter(x => x.returnId === r.id)
+                            .reduce((sum, x) => sum + Number(x.qty || 0), 0)
                     )
                     .map(r =>
                         '<option value="' + r.id + '">' +
                         r.id + ' | ' + r.item +
-                        ' | Quantity: ' + r.qty +
+                        ' | Quantity Lost: ' + r.qty +
                         '</option>'
                     )
                     .join('')
             })
             : ''
+
     });
 }
 
@@ -1730,14 +1753,14 @@ function submitReturn(e) {
     render();
 }
 
+
 function submitReplacement(e) {
 
     e.preventDefault();
 
-    let d = Object.fromEntries(new FormData(e.target));
+    const d = Object.fromEntries(new FormData(e.target));
 
-    // Find lost equipment record
-    let lostRecord = returns.find(r =>
+    const lostRecord = returns.find(r =>
         r.id === d.returnId &&
         r.condition === 'Lost'
     );
@@ -1747,14 +1770,7 @@ function submitReplacement(e) {
         return;
     }
 
-    // Prevent duplicate replacement
-    if (replacements.some(r => r.returnId === d.returnId)) {
-        toast('Replacement already recorded');
-        return;
-    }
-
-    // Find original equipment
-    let original = equipment.find(x =>
+    const original = equipment.find(x =>
         x.name === lostRecord.item
     );
 
@@ -1763,35 +1779,41 @@ function submitReplacement(e) {
         return;
     }
 
-    // Validate replacement details (price check removed)
-    let valid =
-        d.name.trim().toLowerCase() === original.name.toLowerCase() &&
-        d.category.trim().toLowerCase() === original.category.toLowerCase() &&
-        d.brand.trim().toLowerCase() === original.brand.toLowerCase() &&
-        Number(d.qty) === lostRecord.qty &&
-        d.specs.trim().toLowerCase() === String(original.specs || original.specifications || '').trim().toLowerCase();
+    // Calculate quantity already replaced
+    const alreadyReplaced = replacements
+        .filter(r => r.returnId === lostRecord.id)
+        .reduce((sum, r) => sum + Number(r.qty || 0), 0);
 
-    if (!valid) {
-        toast('Replacement does not meet original requirements');
+    const remainingQty = lostRecord.qty - alreadyReplaced;
+    const replacementQty = Number(d.qty);
+
+    // Validate replacement quantity
+    if (
+        !Number.isInteger(replacementQty) ||
+        replacementQty < 1 ||
+        replacementQty > remainingQty
+    ) {
+        toast('Replacement quantity exceeds remaining lost quantity');
         return;
     }
 
-    // Save replacement record
+    // Save verified replacement
     replacements.unshift({
         id: 'RP-' + (501 + replacements.length),
         returnId: lostRecord.id,
-        borrower: lostRecord.borrower || lostRecord.userName || lostRecord.name || '',
+        borrower: lostRecord.name,
         item: original.name,
         category: original.category,
         brand: original.brand,
-        qty: Number(d.qty),
-        specs: original.specs || original.specifications,
+        price: Number(original.price),
+        qty: replacementQty,
+        specs: original.specs || original.specifications || '',
         status: 'Verified'
     });
 
-    // Update inventory after replacement is verified
-    original.total += Number(d.qty);
-    original.available += Number(d.qty);
+    // Update equipment inventory
+    original.total += replacementQty;
+    original.available += replacementQty;
 
     save('replacements', replacements);
     save('equipment', equipment);
@@ -1801,39 +1823,96 @@ function submitReplacement(e) {
     render();
 }
 
+
+
 function onLostEquipmentChange(selectEl) {
+
     const form = selectEl?.closest('form');
     if (!form) return;
 
-    const nameInput = form.querySelector('[name="name"]');
-    const categoryInput = form.querySelector('[name="category"]');
-    const brandInput = form.querySelector('[name="brand"]');
-    const qtyInput = form.querySelector('[name="qty"]');
-    const specsInput = form.querySelector('[name="specs"]');
+    const getField = id => form.querySelector('#' + id);
 
-    const returnId = selectEl.value;
-    const lostRecord = (typeof returns !== 'undefined' ? returns : []).find(
-        r => String(r.id) === String(returnId) && r.condition === 'Lost'
+    const nameInput = getField('replacementName');
+    const categoryInput = getField('replacementCategory');
+    const brandInput = getField('replacementBrand');
+    const priceInput = getField('replacementPrice');
+    const specsInput = getField('replacementSpecs');
+    const lostQtyInput = getField('replacementLostQty');
+    const remainingQtyInput = getField('replacementRemainingQty');
+    const qtyInput = getField('replacementQty');
+    const submitButton = getField('replacementSubmit');
+
+    const fields = [
+        nameInput,
+        categoryInput,
+        brandInput,
+        priceInput,
+        specsInput,
+        lostQtyInput,
+        remainingQtyInput
+    ];
+
+    const clearForm = () => {
+        fields.forEach(input => {
+            if (input) input.value = '';
+        });
+
+        if (qtyInput) {
+            qtyInput.value = '';
+            qtyInput.disabled = true;
+            qtyInput.removeAttribute('max');
+        }
+
+        if (submitButton) submitButton.disabled = true;
+    };
+
+    const lostRecord = returns.find(r =>
+        r.id === selectEl.value &&
+        r.condition === 'Lost'
     );
 
     if (!lostRecord) {
-        [nameInput, categoryInput, brandInput, qtyInput, specsInput].forEach(el => {
-            if (el) el.value = '';
-        });
+        clearForm();
         return;
     }
 
-    const eqList = typeof equipment !== 'undefined' ? equipment : [];
-    const original = eqList.find(
-        x => String(x.name || '').trim().toLowerCase() === String(lostRecord.item || '').trim().toLowerCase()
+    const original = equipment.find(x =>
+        String(x.name).trim().toLowerCase() ===
+        String(lostRecord.item).trim().toLowerCase()
     );
 
-    if (nameInput) nameInput.value = original?.name || lostRecord.item || '';
-    if (categoryInput) categoryInput.value = original?.category || lostRecord.category || '';
-    if (brandInput) brandInput.value = original?.brand || lostRecord.brand || '';
-    if (qtyInput) qtyInput.value = lostRecord.qty ?? original?.qty ?? 1;
-    if (specsInput) specsInput.value = original?.specs || original?.specifications || '';
+    if (!original) {
+        clearForm();
+        toast('Original equipment not found');
+        return;
+    }
+
+    const alreadyReplaced = replacements
+        .filter(r => r.returnId === lostRecord.id)
+        .reduce((sum, r) => sum + Number(r.qty || 0), 0);
+
+    const remainingQty = lostRecord.qty - alreadyReplaced;
+
+    // Display original equipment requirements
+    nameInput.value = original.name;
+    categoryInput.value = original.category;
+    brandInput.value = original.brand;
+    priceInput.value = Number(original.price).toFixed(2);
+    specsInput.value = original.specs || original.specifications || '';
+    lostQtyInput.value = lostRecord.qty;
+    remainingQtyInput.value = remainingQty;
+
+    // Allow staff to enter only the remaining quantity
+    qtyInput.value = '';
+    qtyInput.min = 1;
+    qtyInput.max = remainingQty;
+    qtyInput.disabled = remainingQty <= 0;
+
+    if (submitButton) {
+        submitButton.disabled = remainingQty <= 0;
+    }
 }
+
 
 
 // ==========================================
