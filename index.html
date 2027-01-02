@@ -1,30 +1,29 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="description" content="UMT Sport Centre Management System - explore sports facilities, submit booking applications and manage equipment services.">
+    <meta name="description"
+        content="UMT Sport Centre Management System - explore sports facilities, submit booking applications and manage equipment services.">
     <meta name="keywords" content="UMT, Sport Centre, sports facilities, facility booking, equipment loan">
     <meta name="author" content="UMT Sport Centre Management System">
     <title>UMT | Sport Centre Management System</title>
-        <!-- Bootstrap CSS -->
-    <link
-        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
-        rel="stylesheet">
+    <!-- Bootstrap CSS -->
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style2.css">
 
     <!-- Bootstrap JavaScript -->
-    <script
-        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
-        defer>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer>
     </script>
 
     <!-- Website JavaScript -->
     <script src="script2.js" defer></script>
 
 </head>
+
 <body>
     <div id="root" class="loading-screen">
         <div class="loading-card">
@@ -52,7 +51,8 @@
 
     <script type="text/html" id="tpl-table-2"><th>{{h}}</th></script>
 
-    <script type="text/html" id="tpl-table-3"><tr><td colspan="{{length}}" class="empty">No records found.</td></tr></script>
+    <script type="text/html"
+        id="tpl-table-3"><tr><td colspan="{{length}}" class="empty">No records found.</td></tr></script>
 
     <script type="text/html" id="tpl-head-1">
     <div class="page-head">
@@ -381,9 +381,9 @@
 
         </div></script>
 
-    
 
-<script type="text/html" id="tpl-facilities-page-2">
+
+    <script type="text/html" id="tpl-facilities-page-2">
     <form class="facility-add-form"
           onsubmit="event.preventDefault(); addFacility()">
 
@@ -437,8 +437,8 @@
 
     </form>
 </script>
-    
-<script type="text/html" id="tpl-facilities-page-3">
+
+    <script type="text/html" id="tpl-facilities-page-3">
     <tr>
         <td>F{{value1}}</td>
         <td>{{value2}}</td>
@@ -465,7 +465,8 @@
 
     </div></script>
 
-    <script type="text/html" id="tpl-facilities-page-5"><button class="btn" onclick="nav('bookings')">Make a Booking</button></script>
+    <script type="text/html"
+        id="tpl-facilities-page-5"><button class="btn" onclick="nav('bookings')">Make a Booking</button></script>
 
     <script type="text/html" id="tpl-facilities-page-6">
             <div class="facility-card">
@@ -809,8 +810,8 @@
                 </tr>
             </script>
 
-    
-<script type="text/html" id="tpl-loans-page-5">
+
+    <script type="text/html" id="tpl-loans-page-5">
     <button class="btn teal"
         onclick="approveLoan({{value1}})">
         Approve
@@ -850,8 +851,8 @@
                     </tr>
                 </script>
 
-    
-<script type="text/html" id="tpl-returns-page-3">
+
+    <script type="text/html" id="tpl-returns-page-3">
     {{value1}}
 
     <div class="panel">
@@ -917,15 +918,15 @@
     {{value4}}
 </script>
 
-<script type="text/html" id="tpl-returns-page-4">
+    <script type="text/html" id="tpl-returns-page-4">
     <option value="{{id}}">
         {{id}} | {{name}} | {{item}} | Remaining: {{remaining}}
     </option>
 </script>
 
 
-    
-<script type="text/html" id="tpl-returns-page-5">
+
+    <script type="text/html" id="tpl-returns-page-5">
     <tr>
         <td>{{id}}</td>
         <td>{{name}}</td>
@@ -937,7 +938,7 @@
     </tr>
 </script>
 
-<script type="text/html" id="tpl-returns-page-6">
+    <script type="text/html" id="tpl-returns-page-6">
   <div class="panel">
     <h3>Equipment Replacement</h3>
     <p>Select a return ID and compare the replacement with the original equipment.</p>
@@ -1102,7 +1103,7 @@
 </script>
 
 
-<script type="text/html" id="tpl-payments-page-7">
+    <script type="text/html" id="tpl-payments-page-7">
 
     <button class="btn teal"
         onclick="payNow({{value1}})">
@@ -1112,7 +1113,7 @@
 </script>
 
 
-<script type="text/html" id="tpl-payments-page-8">
+    <script type="text/html" id="tpl-payments-page-8">
 
     <button class="btn secondary"
         onclick="viewReceipt({{value1}})">
@@ -1155,8 +1156,8 @@
             </details>
         </script>
 
-    
-<script type="text/html" id="tpl-home-page-1">
+
+    <script type="text/html" id="tpl-home-page-1">
 <div class="wire-home">
 
     <!-- HEADER -->
@@ -1389,8 +1390,8 @@
                         </div>
                     </script>
 
-    
-<script type="text/html" id="tpl-render-1">
+
+    <script type="text/html" id="tpl-render-1">
   <div class="auth-heading">
     <h1>Create Account</h1>
     <p>Choose an account type to get started. * Required</p>
@@ -1495,8 +1496,8 @@
 </script>
 
 
-    
-<script type="text/html" id="tpl-render-2">
+
+    <script type="text/html" id="tpl-render-2">
     <div class="auth-heading">
         <div class="eyebrow">UNIVERSITI MALAYSIA TERENGGANU</div>
 
@@ -1597,43 +1598,42 @@
         </div>
     </script>
 
-  <!-- FORGOT PASSWORD MODAL -->
-<div id="forgotModal" class="forgot-modal">
+    <!-- FORGOT PASSWORD MODAL -->
+    <div id="forgotModal" class="forgot-modal">
 
-    <div class="forgot-modal-content">
+        <div class="forgot-modal-content">
 
-        <h3>Reset Password</h3>
+            <h3>Reset Password</h3>
 
-        <label for="resetUsername">Username</label>
-        <input id="resetUsername" type="text">
+            <label for="resetUsername">Username</label>
+            <input id="resetUsername" type="text">
 
-        <label for="resetNewPassword">New Password</label>
-        <input id="resetNewPassword" type="password">
+            <label for="resetNewPassword">New Password</label>
+            <input id="resetNewPassword" type="password">
 
-        <label for="resetConfirmPassword">
-            Confirm New Password
-        </label>
-        <input id="resetConfirmPassword" type="password">
+            <label for="resetConfirmPassword">
+                Confirm New Password
+            </label>
+            <input id="resetConfirmPassword" type="password">
 
-        <div id="resetError" class="reset-error"></div>
+            <div id="resetError" class="reset-error"></div>
 
-        <div class="forgot-modal-actions">
+            <div class="forgot-modal-actions">
 
-            <button type="button"
-                onclick="closeForgotPasswordModal()">
-                Cancel
-            </button>
+                <button type="button" onclick="closeForgotPasswordModal()">
+                    Cancel
+                </button>
 
-            <button type="button"
-                onclick="submitForgotPassword()">
-                Save Password
-            </button>
+                <button type="button" onclick="submitForgotPassword()">
+                    Save Password
+                </button>
+
+            </div>
 
         </div>
 
     </div>
 
-</div>
-
 </body>
+
 </html>
