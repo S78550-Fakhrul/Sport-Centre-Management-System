@@ -7,17 +7,23 @@
     <meta name="keywords" content="UMT, Sport Centre, sports facilities, facility booking, equipment loan">
     <meta name="author" content="UMT Sport Centre Management System">
     <title>UMT | Sport Centre Management System</title>
-    <!-- Bootstrap CSS -->
-    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+        <!-- Bootstrap CSS -->
+    <link
+        href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+        rel="stylesheet">
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="style2.css">
 
     <!-- Bootstrap JavaScript -->
-    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"
+        defer>
+    </script>
 
     <!-- Website JavaScript -->
     <script src="script2.js" defer></script>
+
 </head>
 <body>
     <div id="root" class="loading-screen">
@@ -505,11 +511,18 @@
 
                 <div class="field" style="display: {{categoryDisplay}}">
                     <label>User Category</label>
-                    <select name="type" {{categoryDisabled}}>
-                        <option value="">Select category</option>
-                        <option>Government Organisation</option>
-                        <option>Private Organisation</option>
-                    </select>
+                    <select name="type" required {{categoryDisabled}}>
+                    <option value="">Select category</option>
+
+                    <option value="Government Organisation" {{govSelected}}>
+                    Government
+                </option>
+
+        <option value="Private Organisation" {{privateSelected}}>
+        Non-Government / Private
+        (Individual, Public, Alumni &amp; Private Organisation)
+        </option>
+    </select>
                 </div>
 
                 <input type="hidden" name="type" value="UMT User" {{umtDisabled}}>
@@ -543,6 +556,14 @@
                 <small id="bookingTimeHint" style="color:#c34d4d;display:none;"></small>
 
                 <div class="field full">
+                    <label>Number of Participants (Swimming Pool only)</label>
+
+                <input
+                    name="participants"
+                    type="number"
+                    min="1"
+                    value="1"
+    >
                     <label>Purpose / Programme Details</label>
                     <textarea name="purpose" rows="3" required></textarea>
                 </div>
@@ -643,11 +664,24 @@
 
     <script type="text/html" id="tpl-bookings-page-7">
 
-        <button class="btn danger"
-            onclick="markNoShow({{value1}})">
-            Mark No-show
-        </button>
+    <button class="btn teal"
+        onclick="markBookingCompleted({{value1}})">
+        Mark as Completed
+    </button>
 
+    <button class="btn danger"
+        onclick="markNoShow({{value2}})">
+        Mark No-show
+    </button>
+
+</script>
+
+    <script type="text/html" id="tpl-bookings-page-8">
+
+    <button class="btn teal"
+        onclick="markBookingCompleted({{value1}})">
+        Mark as Completed
+    </button>
     </script>
 
     <script type="text/html" id="tpl-equipment-page-1">
@@ -666,13 +700,14 @@
     </script>
 
     <script type="text/html" id="tpl-equipment-page-2">
-                <td>
-                    <button class="btn secondary"
-                        onclick="editStock({{i}})">
-                        Update Stock
-                    </button>
-                </td>
-            </script>
+  <td>
+    <button type="button" class="btn secondary"
+      style="padding:7px 14px; white-space:nowrap"
+      onclick="editStock({{i}})">
+      Edit
+    </button>
+  </td>
+</script>
 
     <script type="text/html" id="tpl-equipment-page-3">
     {{value1}}
@@ -902,89 +937,50 @@
     </tr>
 </script>
 
-
 <script type="text/html" id="tpl-returns-page-6">
-    <div class="panel">
-        <h3>Equipment Replacement</h3>
+  <div class="panel">
+    <h3>Equipment Replacement</h3>
+    <p>Select a return ID and compare the replacement with the original equipment.</p>
 
-        <p>
-            Select a lost equipment record and verify that the
-            replacement equipment meets the original requirements.
-        </p>
+    <form id="replacementForm" onsubmit="submitReplacement(event)">
+      <div class="field">
+        <label for="lostReturn">Select Lost Equipment</label>
+        <select id="lostReturn" name="returnId"
+                onchange="onLostEquipmentChange(this)" required>
+          <option value="">Select Return ID</option>
+          {{value1}}
+        </select>
+      </div>
 
-        <form onsubmit="submitReplacement(event)">
+      <p id="replacementError" role="alert" hidden></p>
 
-            <div class="form-grid">
+      <section id="originalSpec" hidden>
+        <h4>Original Equipment Requirements</h4>
+        <dl>
+          <div><dt>Equipment</dt><dd data-spec="name"></dd></div>
+          <div><dt>Category</dt><dd data-spec="category"></dd></div>
+          <div><dt>Brand</dt><dd data-spec="brand"></dd></div>
+          <div><dt>Quantity required</dt><dd data-spec="qty"></dd></div>
+          <div><dt>Specifications</dt><dd data-spec="specs"></dd></div>
+        </dl>
 
-                <div class="field">
-                    <label>Select Lost Equipment</label>
-                    <select name="returnId"
-                            onchange="onLostEquipmentChange(this)"
-                            required>
-                        <option value="">Select Return ID</option>
-                        {{value1}}
-                    </select>
-                </div>
+        <label class="verify-item">
+          <input type="checkbox" name="verified" value="yes"
+                 required disabled
+                 onchange="this.form.querySelector('.btn').disabled = !this.checked">
+          <span>I have inspected the replacement and confirm that
+          it matches all the requirements above, including quantity.</span>
+        </label>
+      </section>
 
-                <div class="field">
-                    <label>Equipment Name</label>
-                    <input id="replacementName" type="text" readonly>
-                </div>
-
-                <div class="field">
-                    <label>Category</label>
-                    <input id="replacementCategory" type="text" readonly>
-                </div>
-
-                <div class="field">
-                    <label>Brand</label>
-                    <input id="replacementBrand" type="text" readonly>
-                </div>
-
-                <div class="field">
-                    <label>Price per Unit (RM)</label>
-                    <input id="replacementPrice" type="text" readonly>
-                </div>
-
-                <div class="field">
-                    <label>Original Specifications</label>
-                    <input id="replacementSpecs" type="text" readonly>
-                </div>
-
-                <div class="field">
-                    <label>Quantity Lost</label>
-                    <input id="replacementLostQty" type="number" readonly>
-                </div>
-
-                <div class="field">
-                    <label>Remaining Quantity to Replace</label>
-                    <input id="replacementRemainingQty" type="number" readonly>
-                </div>
-
-                <div class="field">
-                    <label>Verified Replacement Quantity</label>
-                    <input
-                        id="replacementQty"
-                        type="number"
-                        name="qty"
-                        min="1"
-                        required
-                        disabled
-                    >
-                </div>
-
-            </div>
-
-            <div class="form-actions">
-                <button class="btn" id="replacementSubmit" disabled>
-                    Submit Replacement
-                </button>
-            </div>
-
-        </form>
-    </div>
+      <div class="form-actions">
+        <button type="submit" class="btn" disabled>
+          Confirm Replacement
+        </button>
+      </div>
+    </form>
+  </div>
 </script>
-
 
 
     <script type="text/html" id="tpl-payments-page-1">
@@ -1058,10 +1054,15 @@
     {{value2}}
 
     <div class="notice">
-        Payments are made through the Treasurer's Office after the
-        programme has been completed. Sport Centre personnel do not
-        collect cash directly. This module records payment information;
-        it does not process online payments.
+
+    Equipment loans are free for all users.
+
+    Guest users only pay for facility rentals.
+    UMT staff and students are exempt from facility rental charges.
+
+    Select Pay Now to try the simulated online payment.
+    No real money will be deducted.
+
     </div>
 
     {{staffForm}}
@@ -1081,8 +1082,7 @@
                     <td>{{id}}</td>
                     <td>{{name}}</td>
                     <td>{{purpose}}</td>
-                    <td>RM {{value1}}</td>
-                    <td>{{date}}</td>
+                    <td>{{value1}}</td>                    <td>{{date}}</td>
                     <td>{{value2}}</td>
 
                     <td>
@@ -1093,10 +1093,32 @@
             </script>
 
     <script type="text/html" id="tpl-payments-page-6">
-    <button class="btn teal"
-        onclick="verifyPayment({{value1}})">
-        Verify
+
+    <button class="btn secondary"
+        onclick="setInvoiceAmount({{value1}})">
+        Set Approved Amount
     </button>
+
+</script>
+
+
+<script type="text/html" id="tpl-payments-page-7">
+
+    <button class="btn teal"
+        onclick="payNow({{value1}})">
+        Pay Now
+    </button>
+
+</script>
+
+
+<script type="text/html" id="tpl-payments-page-8">
+
+    <button class="btn secondary"
+        onclick="viewReceipt({{value1}})">
+        View Receipt
+    </button>
+
 </script>
 
     <script type="text/html" id="tpl-faq-page-1">
@@ -1172,7 +1194,6 @@
     <nav class="wire-nav">
         <a class="active" href="#home">HOME</a>
         <a href="#services">SERVICES</a>
-        <a href="#facilities">FACILITIES</a>
         <a href="#faq">FAQ</a>
         <a href="#contact">CONTACT</a>
     </nav>
@@ -1250,25 +1271,6 @@
 
     <div id="availabilityGrid" class="availability-grid"></div>
 </section>
-
-        <!-- FACILITIES -->
-        <section id="facilities"
-            class="wire-section wire-facility-section">
-
-            <div class="wire-section-heading">
-                <span>EXPLORE OUR CENTRE</span>
-                <h2>SPORT FACILITIES</h2>
-                <p>
-                    Explore the facilities available
-                    at UMT Sport Centre.
-                </p>
-            </div>
-
-            <div class="wire-facility-list">
-                {{value2}}
-            </div>
-
-        </section>
 
         <!-- FAQ -->
         <section id="faq" class="wire-section wire-faq-section">
@@ -1349,7 +1351,7 @@
 
         <small>
             © 2026 Universiti Malaysia Terengganu.
-            All rights reserved. okookoko
+            All rights reserved.
         </small>
 
     </footer>
@@ -1389,95 +1391,107 @@
 
     
 <script type="text/html" id="tpl-render-1">
-    <div class="auth-heading">
-        <div class="eyebrow">CREATE YOUR ACCOUNT</div>
-        <h1>Register Account</h1>
-        <p>
-            Register to access UMT Sport Centre facilities
-            and services.
-        </p>
-    </div>
+  <div class="auth-heading">
+    <h1>Create Account</h1>
+    <p>Choose an account type to get started. * Required</p>
+  </div>
 
-    <form class="auth-form-grid"
-          onsubmit="event.preventDefault();registerAccount()">
+  <form id="regForm"
+        onsubmit="event.preventDefault(); registerAccount()">
 
-        <div class="field">
-            <label>Full Name *</label>
-            <input id="registerName"
-                   type="text"
-                   placeholder="Enter your full name"
-                   required
-                   maxlength="60">
-        </div>
+    <label class="field full">Account Type *
+      <select id="registerRole" required onchange="syncRegister()">
+        <option value="">Select account type</option>
+        <option value="UMT User">UMT User</option>
+        <option value="Guest">Guest</option>
+      </select>
+    </label>
 
-        <div class="field">
-            <label>Username *</label>
-            <input id="registerUsername"
-                   type="text"
-                   placeholder="Create a username"
-                   required
-                   minlength="4"
-                   maxlength="20">
-        </div>
+    <!-- UMT USER -->
+    <label class="field" hidden>UMT Role *
+      <select id="umtRole" disabled required onchange="syncRegister()">
+        <option value="">Select role</option>
+        <option>Student</option>
+        <option>Staff</option>
+      </select>
+    </label>
 
-        <div class="field">
-            <label>Email Address</label>
-            <input id="registerEmail"
-                   type="email"
-                   placeholder="example@email.com">
-        </div>
+    <label class="field" hidden>
+      <span id="umtIdLabel">UMT ID *</span>
+      <input id="umtId" disabled required placeholder="Enter matrics ID">
+    </label>
 
-        <div class="field">
-            <label>Phone Number</label>
-            <input id="registerPhone"
-                   type="tel"
-                   placeholder="Enter phone number">
-        </div>
+    <!-- GUEST -->
+    <label class="field full" hidden>Guest Category *
+      <select id="guestCategory" disabled required onchange="syncRegister()">
+        <option value="">Select guest category</option>
+        <option value="Government Organisation">Government</option>
+        <option value="Private Organisation">Non-Government / Private</option>
+      </select>
+    </label>
 
-        <div class="field">
-            <label>Account Type *</label>
-            <select id="registerRole" required>
-                <option value="UMT User">UMT User</option>
-                <option value="Guest">Guest</option>
-            </select>
-        </div>
+    <label class="field full" hidden>Applicant Type *
+      <select id="applicantType" disabled required onchange="syncRegister()">
+        <option value="">Select applicant type</option>
+        <option value="Individual">Individual / Public / Alumni</option>
+        <option value="Organisation">Private Organisation / Club / NGO</option>
+      </select>
+    </label>
 
-        <div class="field">
-            <label>Organisation</label>
-            <input id="registerOrganisation"
-                   type="text"
-                   placeholder="Organisation name (if applicable)">
-        </div>
+    <label class="field" hidden>
+      <span id="orgLabel">Organisation Name *</span>
+      <input id="registerOrganisation" required disabled maxlength="100">
+    </label>
 
-        <div class="field">
-            <label>Password *</label>
-            <input id="registerPassword"
-                   type="password"
-                   placeholder="Minimum 8 characters"
-                   required
-                   minlength="8">
-        </div>
+    <label class="field" hidden>Position / Designation *
+      <input id="registerPosition" required disabled maxlength="60">
+    </label>
 
-        <div class="field">
-            <label>Confirm Password *</label>
-            <input id="confirmPassword"
-                   type="password"
-                   placeholder="Re-enter your password"
-                   required>
-        </div>
+    <!-- PERSONAL INFORMATION -->
+    <label class="field">Full Name *
+      <input id="registerName" autocomplete="name"
+             maxlength="60" required>
+    </label>
 
-        <button class="btn auth-submit" type="submit">
-            Create Account →
-        </button>
-    </form>
+    <label class="field">Username *
+      <input id="registerUsername" autocomplete="username"
+             placeholder="4–20 characters" maxlength="20" required>
+    </label>
 
-    <div class="demo-note">
-        Already have an account?
-        <a href="#"
-           onclick="showAuth('login');return false">
-            Sign In
-        </a>
-    </div>
+    <label class="field">Email Address *
+      <input id="registerEmail" type="email"
+             autocomplete="email" required>
+    </label>
+
+    <label class="field">Phone Number *
+      <input id="registerPhone" type="tel"
+             autocomplete="tel" required>
+    </label>
+
+    <!-- ACCOUNT SECURITY -->
+    <label class="field">Password *
+      <input id="registerPassword" type="password"
+             autocomplete="new-password" minlength="8"
+             placeholder="Minimum 8 characters" required>
+    </label>
+
+    <label class="field">Confirm Password *
+      <input id="confirmPassword" type="password"
+             autocomplete="new-password"
+             placeholder="Re-enter password" required>
+    </label>
+
+    <div class="notice full" id="regNote" hidden></div>
+
+    <button type="submit" class="btn full">
+      Create Account →
+    </button>
+  </form>
+
+  <div class="demo-note">
+    Already have an account?
+    <a href="#" onclick="showAuth('login'); return false">Sign In</a>
+  </div>
 </script>
 
 
@@ -1568,11 +1582,6 @@
 
                 {{authContent}}
 
-                <div class="demo-note">
-                    Prototype version: accounts are saved
-                    in this browser only.
-                </div>
-
             </div>
 
         </div></script>
@@ -1588,21 +1597,42 @@
         </div>
     </script>
 
-    <div id="forgotModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.5); z-index:9999; align-items:center; justify-content:center;">
-  <div style="background:#fff; padding:24px; border-radius:8px; width:100%; max-width:380px;">
-    <h3 style="margin-top:0;">Reset Password</h3>
-    <label for="resetUsername">Username</label>
-    <input id="resetUsername" type="text" style="width:100%; margin:6px 0 12px; padding:8px;" />
-    <label for="resetNewPassword">New Password</label>
-    <input id="resetNewPassword" type="password" style="width:100%; margin:6px 0 12px; padding:8px;" />
-    <label for="resetConfirmPassword">Confirm New Password</label>
-    <input id="resetConfirmPassword" type="password" style="width:100%; margin:6px 0 12px; padding:8px;" />
-    <div id="resetError" style="display:none; color:#dc2626; margin-bottom:12px; font-size:14px;"></div>
-    <div style="display:flex; gap:8px; justify-content:flex-end;">
-      <button type="button" onclick="closeForgotPasswordModal()">Cancel</button>
-      <button type="button" onclick="submitForgotPassword()">Save Password</button>
+  <!-- FORGOT PASSWORD MODAL -->
+<div id="forgotModal" class="forgot-modal">
+
+    <div class="forgot-modal-content">
+
+        <h3>Reset Password</h3>
+
+        <label for="resetUsername">Username</label>
+        <input id="resetUsername" type="text">
+
+        <label for="resetNewPassword">New Password</label>
+        <input id="resetNewPassword" type="password">
+
+        <label for="resetConfirmPassword">
+            Confirm New Password
+        </label>
+        <input id="resetConfirmPassword" type="password">
+
+        <div id="resetError" class="reset-error"></div>
+
+        <div class="forgot-modal-actions">
+
+            <button type="button"
+                onclick="closeForgotPasswordModal()">
+                Cancel
+            </button>
+
+            <button type="button"
+                onclick="submitForgotPassword()">
+                Save Password
+            </button>
+
+        </div>
+
     </div>
-  </div>
+
 </div>
 
 </body>

@@ -1,2386 +1,2563 @@
-// ==========================================
-// UMT SPORT CENTRE MANAGEMENT SYSTEM
-// JavaScript
-// ==========================================
+// script2.js — UMT Sport Centre Management System
+'use strict';
 
-const $ = s => document.querySelector(s);
+// ======================================================
+// 1. BASIC FUNCTION
+// ======================================================
 
-// Ambil templat HTML dari index.html dan isi ruang {{nama}}
-const tpl = (id, data = {}) =>
-    document.getElementById(id).innerHTML.replace(
-        /\{\{(\w+)\}\}/g,
-        (_, key) => String(data[key])
-    );
+const $ = selector => document.querySelector(selector);
+const id = name => document.getElementById(name);
+const val = name => (id(name)?.value || '').trim();
+const key = value => String(value ?? '').trim().toLowerCase();
 
-const get = (k, d) =>
-    JSON.parse(localStorage.getItem('umt_' + k) || JSON.stringify(d));
+const esc = value => String(value ?? '').replace(/[&<>"']/g, c =>
+  ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  })[c]
+);
 
-const save = (k, v) =>
-    localStorage.setItem('umt_' + k, JSON.stringify(v));
+function tpl(name, values = {}) {
+  const element = id('tpl-' + name);
+  if (!element) return '';
+
+  return element.innerHTML.replace(
+    /\{\{(\w+)\}\}/g,
+    (_, field) => values[field] ?? ''
+  );
+}
+
+const V = (...values) => Object.fromEntries(
+  values.map((value, i) => ['value' + (i + 1), value])
+);
+
+const T = (name, ...values) => tpl(name, V(...values));
+const join = (list, callback) => list.map(callback).join('');
+
+function get(k, fallback = []) {
+  try {
+    return JSON.parse(localStorage.getItem('umt_' + k)) ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+function save(k, value) {
+  try {
+    localStorage.setItem('umt_' + k, JSON.stringify(value));
+    return true;
+  } catch {
+    toast('Cannot save. Check browser storage.');
+    return false;
+  }
+}
+
+function toast(message) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.cssText = 'opacity:1;display:block;z-index:9999';
+  el.textContent = message;
+  document.body.append(el);
+  setTimeout(() => el.remove(), 2800);
+}
+
+const badge = status => tpl('badge-1', {
+  s: esc(status),
+  value1: key(status).replace(/[^a-z0-9]+/g, '-')
+});
+
+const head = (title, sub = '', button = '') =>
+  tpl('head-1', { title, sub, button });
+
+const stat = (label, value1, ico, desc = '') =>
+  tpl('stat-1', { label, value1, ico, desc });
+
+const table = (headers, rows) => T(
+  'table-1',
+  join(headers, h => tpl('table-2', { h })),
+  rows.length
+    ? rows.join('')
+    : tpl('table-3', { length: headers.length })
+);
+
+function data(event) {
+  event.preventDefault();
+  return Object.fromEntries(new FormData(event.target));
+}
+
+const uid = prefix => prefix + '-' + Date.now();
+const pad = number => String(number).padStart(2, '0');
+
+function today() {
+  const d = new Date();
+  return d.getFullYear() + '-' +
+    pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+}
+
+const nowTime = () => new Date().toTimeString().slice(0, 5);
 
 let user = null;
 let page = 'dashboard';
-let lang = 'en';
 let view = 'home';
 let authMode = 'login';
-
-let availabilityOpen = true;
+let lang = 'en';
 let availabilityFilter = 'all';
+let previewDay = today();
 let pendingFacility = '';
 
-function changeLanguage(value) {
-    lang = value;
-    page = 'faq';
-    render();
-}
-// ==========================================
-// USER ACCOUNTS
-// ==========================================
+const staff = () =>
+  ['Sport Staff', 'Sports Staff'].includes(user?.role);
 
-let authUsers = get('auth_users', []);
+const mine = record => record.username
+  ? record.username === user.username
+  : record.name === user.name;
 
-if (!authUsers.some(x => x.username === 'staff')) {
-    authUsers.push({
-        username: 'staff',
-        password: 'Staff@123',
-        name: 'Sport Centre Staff',
-        role: 'Sport Staff'
-    });
+const visible = list => staff() ? list : list.filter(mine);
 
-    save('auth_users', authUsers);
-}
+// ======================================================
+// 2. DATA DEMO
+// ======================================================
 
-// ==========================================
-// SYSTEM DATA
-// ==========================================
+const authUsers = get('auth_users');
 
-let bookings = get('bookings', [
-    {
-        id: 'BK-1001',
-        name: 'Aiman Hakim',
-        facility: 'Badminton Court',
-        date: '2026-12-17',
-        time: '10:00 - 12:00',
-        type: 'UMT User',
-        status: 'Approved'
-    },
-    {
-        id: 'BK-1002',
-        name: 'Chong Wei',
-        facility: 'Basketball Court',
-        date: '2026-12-18',
-        time: '14:00 - 16:00',
-        type: 'UMT User',
-        status: 'Pending'
-    },
-    {
-        id: 'BK-1003',
-        name: 'Terengganu Sports Club',
-        facility: 'Multipurpose Hall',
-        date: '2026-12-20',
-        time: '09:00 - 13:00',
-        type: 'Guest',
-        status: 'Under Review'
-    }
-]);
+if (!authUsers.some(a => key(a.username) === 'staff')) {
+  authUsers.push({
+    username: 'staff',
+    password: 'Staff@123',
+    name: 'Sport Centre Staff',
+    role: 'Sport Staff'
+  });
 
-
-let equipment = get('equipment', [
-    {
-        id: 'EQ-001',
-        name: 'Badminton Racket',
-        category: 'Racket',
-        brand: 'Yonex',
-        price: 150,
-        specs: 'Aluminium frame',
-        total: 30,
-        available: 18,
-        location: 'Store 1',
-        condition: 'Good'
-    },
-    {
-        id: 'EQ-002',
-        name: 'Basketball',
-        category: 'Ball',
-        brand: 'Molten',
-        price: 100,
-        specs: 'Size 7, synthetic leather',
-        total: 20,
-        available: 12,
-        location: 'Store 2',
-        condition: 'Good'
-    },
-    {
-        id: 'EQ-003',
-        name: 'Football',
-        category: 'Ball',
-        brand: 'Adidas',
-        price: 80,
-        specs: 'Size 5, synthetic leather',
-        total: 25,
-        available: 20,
-        location: 'Store 3',
-        condition: 'Good'
-    },
-    {
-        id: 'EQ-004',
-        name: 'Netball',
-        category: 'Ball',
-        brand: 'Gilbert',
-        price: 90,
-        specs: 'Size 5, rubber material',
-        total: 15,
-        available: 9,
-        location: 'Store 2',
-        condition: 'Good'
-    }
-]);
-
-// Update existing equipment records with new information
-equipment.forEach(e => {
-
-    if (e.id === 'EQ-001') {
-        e.brand = e.brand || 'Yonex';
-        e.price = e.price || 150;
-        e.specs = e.specs || 'Aluminium frame';
-    }
-
-    if (e.id === 'EQ-002') {
-        e.brand = e.brand || 'Molten';
-        e.price = e.price || 100;
-        e.specs = e.specs || 'Size 7, synthetic leather';
-    }
-
-    if (e.id === 'EQ-003') {
-        e.brand = e.brand || 'Adidas';
-        e.price = e.price || 80;
-        e.specs = e.specs || 'Size 5, synthetic leather';
-    }
-
-    if (e.id === 'EQ-004') {
-        e.brand = e.brand || 'Gilbert';
-        e.price = e.price || 90;
-        e.specs = e.specs || 'Size 5, rubber material';
-    }
-
-});
-
-save('equipment', equipment);
-
-
-let loans = get('loans', [
-    {
-        id: 'LN-201',
-        name: 'Aiman Hakim',
-        item: 'Badminton Racket',
-        qty: 2,
-        due: '2026-12-18',
-        status: 'Approved'
-    },
-    {
-        id: 'LN-202',
-        name: 'Nur Izzah',
-        item: 'Basketball',
-        qty: 1,
-        due: '2026-12-16',
-        status: 'Pending'
-    }
-    
-]);
-// Track returned quantity for each loan
-loans.forEach(l => {
-    if (typeof l.returnedQty !== 'number') {
-        l.returnedQty = 0;
-    }
-});
-
-save('loans', loans);
-
-let payments = get('payments', [
-    {
-        id: 'PY-301',
-        name: 'Terengganu Sports Club',
-        purpose: 'Facility rental',
-        amount: 350,
-        date: '2026-12-10',
-        status: 'Paid'
-    },
-    {
-        id: 'PY-302',
-        name: 'Private Organisation',
-        purpose: 'Multipurpose Hall',
-        amount: 500,
-        date: '2026-12-12',
-        status: 'Pending'
-    }
-]);
-
-let returns = get('returns', []);
-// Adjust old lost records that were recorded before inventory tracking
-returns.forEach(r => {
-
-    if (r.condition === 'Lost' && !r.inventoryAdjusted) {
-
-        let item = equipment.find(e => e.name === r.item);
-
-        if (item) {
-            item.total -= r.qty;
-        }
-
-        r.inventoryAdjusted = true;
-    }
-
-});
-
-save('returns', returns);
-save('equipment', equipment);
-
-let replacements = get('replacements', []);
-
-let facilities = get('facilities', [
-    ['Badminton Court', '🏸', 'Indoor court', 'Available'],
-    ['Swimming Pool', '🏊', 'Aquatic facility', 'Available'],
-    ['Football Field', '⚽', 'Outdoor field', 'Available'],
-    ['Basketball Court', '🏀', 'Outdoor court', 'Available'],
-    ['Netball Court', '🥅', 'Outdoor court', 'Available'],
-    ['Multipurpose Hall', '🏟️', 'Indoor event space', 'Available'],
-    ['Tennis Court', '🎾', 'Outdoor court', 'Available'],
-    ['Squash Court', '🎾', 'Indoor court', 'Available'],
-    ['Gymnasium', '🏋️', 'Fitness facility', 'Available']
-]);
-
-
-// ==========================================
-// GENERAL FUNCTIONS
-// ==========================================
-
-function toast(msg) {
-    let n = document.createElement('div');
-    n.className = 'toast';
-    n.textContent = msg;
-    document.body.append(n);
-
-    setTimeout(() => n.remove(), 2600);
+  save('auth_users', authUsers);
 }
 
-function badge(s) {
-    return tpl('tpl-badge-1', {
-        value1: s.toLowerCase().replaceAll(' ', '-'),
-        s: s
-    });
+const bookings = get('bookings');
+const loans = get('loans');
+const returns = get('returns');
+const replacements = get('replacements');
+const payments = get('payments');
+const usedBookingIds = new Set(bookings.map(b => b.id));
+
+for (const p of payments) {
+  if (p.sourceType === 'Facility Rental') {
+    usedBookingIds.add(p.sourceId);
+  }
 }
 
-function table(headers, rows) {
-    return tpl('tpl-table-1', {
-        value1: headers.map(h => tpl('tpl-table-2', {
-        h: h
-    })).join(''),
-        value2: rows.length
-                    ? rows.join('')
-                    : tpl('tpl-table-3', {
-        length: headers.length
-    })
-    });
-}
+let nextBookingNumber = 1001;
 
-function head(title, sub, button = '') {
-    return tpl('tpl-head-1', {
-        title: title,
-        sub: sub,
-        button: button
-    });
-}
+function nextBookingId() {
+  while (nextBookingNumber <= 9999) {
+    const code = 'BK-' + nextBookingNumber++;
 
-function stat(label, value, ico, desc) {
-    return tpl('tpl-stat-1', {
-        label: label,
-        ico: ico,
-        value1: value,
-        desc: desc
-    });
-}
-
-// ==========================================
-// LOGIN AND REGISTRATION
-// ==========================================
-
-
-function login() {
-    const username = $('#loginUsername').value.trim().toLowerCase();
-    const password = $('#loginPassword').value;
-
-    const errEl = document.getElementById('loginError');
-
-    if (errEl) {
-        errEl.classList.remove('login-error--success');
-        errEl.style.display = 'none';
-        errEl.textContent = '';
+    if (!usedBookingIds.has(code)) {
+      usedBookingIds.add(code);
+      return code;
     }
+  }
 
-    // Refresh account list from localStorage before checking login
-    authUsers = get('auth_users', []);
+  return null;
+}
 
-    const account = authUsers.find(
-        x => String(x.username || '').trim().toLowerCase() === username &&
-             String(x.password || '') === password
+const shortBookingIds = new Map();
+
+bookings.filter(b => /^BK-\d{5,}$/.test(b.id))
+  .sort((a, b) => Number(a.id.slice(3)) - Number(b.id.slice(3)))
+  .forEach(b => {
+    const code = nextBookingId();
+    if (code) shortBookingIds.set(b, code);
+  });
+
+function bookingCode(booking) {
+  return shortBookingIds.get(booking) ?? booking.id;
+}
+
+const equipment = get('equipment', [
+  ['Badminton Racket', 'Racket', 'Yonex', 150, 'Aluminium frame', 30, 'Store 1'],
+  ['Basketball', 'Ball', 'Molten', 100, 'Size 7', 20, 'Store 2'],
+  ['Football', 'Ball', 'Adidas', 80, 'Size 5', 25, 'Store 3'],
+  ['Netball', 'Ball', 'Gilbert', 90, 'Size 5', 15, 'Store 2']
+].map(([name, category, brand, price, specs, total, location], i) => ({
+  id: 'EQ-00' + (i + 1),
+  name, category, brand, price, specs, total, location,
+  available: total,
+  condition: 'Good'
+})));
+
+const facilityRates = {
+  'badminton court': { nonGov: 100, gov: 80, unit: 'hour' },
+  'futsal/handball court': { nonGov: 100, gov: 80, unit: 'hour' },
+  'volleyball court': { nonGov: 100, gov: 80, unit: 'hour' },
+  'netball court (indoor)': { nonGov: 100, gov: 80, unit: 'hour' },
+  'ping pong court': { nonGov: 20, gov: 15, unit: 'hour' },
+  'squash court': { nonGov: 20, gov: 15, unit: 'hour' },
+
+  'tennis court': { nonGov: 20, gov: 15, unit: 'hour' },
+  'sepak takraw court': { nonGov: 20, gov: 15, unit: 'hour' },
+  'netball court': { nonGov: 20, gov: 15, unit: 'hour' },
+  'basketball court': { nonGov: 20, gov: 15, unit: 'hour' },
+  'volleyball court (outdoor)': { nonGov: 20, gov: 15, unit: 'hour' },
+  'lawn bowls court': { nonGov: 20, gov: 15, unit: 'hour' },
+
+  'football field': { nonGov: 300, gov: 250, unit: 'three-hour session' },
+  'stadium track': { nonGov: 250, gov: 200, unit: 'three-hour session' },
+  'swimming pool': { nonGov: 6, gov: 5, unit: 'person per two-hour session' }
+};
+
+function guestRateType(category) {
+  const value = key(category);
+
+  if (value.includes('government') &&
+      !value.includes('non-government')) {
+    return 'gov';
+  }
+
+  if (value === 'gov' || value === 'government') {
+    return 'gov';
+  }
+
+  return 'nonGov';
+}
+
+function bookingCharge(booking) {
+  if (!booking || booking.type === 'UMT User') {
+    return { amount: 0, known: true };
+  }
+
+  const rate = facilityRates[key(booking.facility)];
+
+  if (!rate) {
+    return { amount: null, known: false };
+  }
+
+  const startParts = String(booking.start).split(':');
+  const endParts = String(booking.end).split(':');
+
+  const start = Number(startParts[0]) +
+    Number(startParts[1] || 0) / 60;
+
+  const end = Number(endParts[0]) +
+    Number(endParts[1] || 0) / 60;
+
+  const duration = Math.max(1, end - start);
+
+  const rateValue = rate[guestRateType(booking.type)];
+
+  const night = end > 19 || start >= 19;
+  const multiplier = night ? 2 : 1;
+
+  let amount;
+
+  if (rate.unit === 'three-hour session') {
+    amount = Math.ceil(duration / 3) * rateValue;
+  } else if (rate.unit === 'person per two-hour session') {
+    const people = Math.max(
+      1,
+      Number(booking.participants) || 1
     );
 
-    
-    if (!account) {
-        const registeredAccount = authUsers.find(
-            x => String(x.username || '').trim().toLowerCase() === username
-        );
+    amount = Math.ceil(duration / 2) * people * rateValue;
+  } else {
+    amount = duration * rateValue;
+  }
 
-        if (errEl) {
-            if (!registeredAccount) {
-                errEl.textContent = 'This account is not registered. Please create an account first.';
-            } else {
-                errEl.textContent = 'Wrong password. Please try again.';
-            }
-
-            errEl.style.display = 'block';
-        }
-
-        toast(
-            !registeredAccount
-                ? 'Account is not registered'
-                : 'Incorrect password'
-        );
-
-        return;
-    }
-
-
-    user = {
-        name: account.name,
-        role: account.role,
-        username: account.username
-    };
-
-    page = 'dashboard';
-    view = 'portal';
-
-    render();
-
-    const savedFacility =
-        pendingFacility || sessionStorage.getItem('umt_pending_facility');
-
-    if (savedFacility && user.role !== 'Sport Staff') {
-        pendingFacility = '';
-        sessionStorage.removeItem('umt_pending_facility');
-        openBooking(savedFacility);
-    }
+  return {
+    amount: Number((amount * multiplier).toFixed(2)),
+    known: true
+  };
 }
 
-
-function openForgotPasswordModal() {
-    const modal = document.getElementById('forgotModal');
-    const err = document.getElementById('resetError');
-    const loginUser = document.getElementById('loginUsername')?.value?.trim() || '';
-    if (err) {
-        err.style.display = 'none';
-        err.textContent = '';
-    }
-    const uInput = document.getElementById('resetUsername');
-    if (uInput) uInput.value = loginUser;
-    if (modal) modal.style.display = 'flex';
+function hasInvoice(sourceType, sourceId) {
+  return payments.some(p =>
+    p.sourceType === sourceType &&
+    p.sourceId === sourceId
+  );
 }
 
-function closeForgotPasswordModal() {
-    const modal = document.getElementById('forgotModal');
-    if (modal) modal.style.display = 'none';
+function createFacilityInvoice(booking) {
+  if (!booking ||
+      booking.type === 'UMT User' ||
+      hasInvoice('Facility Rental', booking.id)) {
+    return;
+  }
+
+  const charge = bookingCharge(booking);
+
+  payments.unshift({
+    id: uid('PY'),
+    sourceType: 'Facility Rental',
+    sourceId: booking.id,
+    username: booking.username,
+    userType: 'Guest',
+    name: booking.name,
+    purpose: booking.facility + ' – ' +
+      booking.date + ' (' + booking.time + ')',
+    amount: charge.amount,
+    date: today(),
+    status: charge.known ? 'Pending' : 'Awaiting Rate'
+  });
 }
 
-function submitForgotPassword() {
-    const username = (document.getElementById('resetUsername')?.value || '').trim().toLowerCase();
-    const newPass = document.getElementById('resetNewPassword')?.value || '';
-    const confirmPass = document.getElementById('resetConfirmPassword')?.value || '';
-    const err = document.getElementById('resetError');
+function update(...keys) {
+  const db = {
+    auth_users: authUsers,
+    facilities,
+    bookings,
+    equipment,
+    loans,
+    returns,
+    replacements,
+    payments
+  };
 
-    const showErr = (msg) => {
-        if (!err) return;
-        err.textContent = msg;
-        err.style.display = 'block';
-    };
-
-    if (!username || !newPass) {
-        showErr('Please enter username and new password.');
-        return;
-    }
-    if (newPass.length < 6) {
-        showErr('Password must be at least 6 characters.');
-        return;
-    }
-    if (newPass !== confirmPass) {
-        showErr('Passwords do not match.');
-        return;
-    }
-
-    const idx = authUsers.findIndex(x => String(x.username || '').toLowerCase() === username);
-    if (idx === -1) {
-        showErr('Account not found.');
-        return;
-    }
-
-    authUsers[idx].password = newPass;
-    if (typeof save === 'function') {
-        save('auth_users', authUsers);
-    }
-
-    closeForgotPasswordModal();
-   const loginErr = document.getElementById('loginError');
-    if (loginErr) {
-        loginErr.classList.add('login-error--success');
-        loginErr.textContent = 'Password updated. Please sign in with your new password.';
-        loginErr.style.display = 'block';
-    }
-    if (typeof toast === 'function') {
-        toast('Password updated successfully');
-    }
+  keys.forEach(k => save(k, db[k]));
+  render();
 }
 
-function registerAccount() {
-    let name = $('#registerName').value.trim();
-    let username = $('#registerUsername').value.trim().toLowerCase();
-    let password = $('#registerPassword').value;
-    let confirm = $('#confirmPassword').value;
-    let role = $('#registerRole').value;
-
-    if (!name || !username || !password) {
-        toast('Please complete all fields');
-        return;
-    }
-
-    if (!/^[a-z0-9._-]{4,20}$/.test(username)) {
-        toast('Username must contain 4–20 valid characters');
-        return;
-    }
-
-    if (password.length < 8) {
-        toast('Password must contain at least 8 characters');
-        return;
-    }
-
-    if (password !== confirm) {
-        toast('Passwords do not match');
-        return;
-    }
-
-    if (authUsers.some(x => x.username.toLowerCase() === username)) {
-        toast('That username is already taken');
-        return;
-    }
-
-    authUsers.push({
-        name,
-        username,
-        password,
-        role,
-        noShows: 0,
-        blacklistUntil: null,
-        phone: $('#registerPhone')?.value.trim() || '',
-        email: $('#registerEmail')?.value.trim() || '',
-        organisation: $('#registerOrganisation')?.value.trim() || ''
-    });
-
-    save('auth_users', authUsers);
-
-    toast('Account created successfully');
-
-    authMode = 'login';
-    view = 'auth';
-
-    render();
-}
-
-function showAuth(mode) {
-    authMode = mode;
-    view = 'auth';
-    render();
-}
-
-function showHome() {
-    view = 'home';
-    render();
-}
-
-function logout() {
-    user = null;
-    view = 'home';
-    page = 'dashboard';
-    render();
-}
-
-// ==========================================
-// ROLE-BASED ACCESS CONTROL
-// ==========================================
-
-
-
-function allowedPages() {
-
-    if (user.role === 'Sport Staff') {
-        return [
-            'dashboard',
-            'bookings',
-            'facilities',
-            'equipment',
-            'loans',
-            'returns',
-            'payments',
-            'faq'
-        ];
-    }
-
-    // UMT User and Guest
-    return [
-        'dashboard',
-        'facilities',
-        'bookings',
-        'loans',
-        'returns',
-        'payments',
-        'faq'
-    ];
-}
-
-
-
-function nav(p) {
-    if (!user || !allowedPages().includes(p)) {
-        toast('This section is not available');
-        return;
-    }
-
-    page = p;
-    render();
-}
-
-// ==========================================
-// DIFFERENT INTERFACES FOR STAFF AND USERS
-// ==========================================
-
-function shell(content) {
-
-    const isStaff = user.role === 'Sport Staff';
-
-    let menus;
-
-    if (isStaff) {
-
-        menus = [
-            ['dashboard', 'Dashboard'],
-            ['bookings', 'Booking Approvals'],
-            ['facilities', 'Manage Facility'],
-            ['equipment', 'Manage Equipment'],
-            ['loans', 'Equipment Loan'],
-            ['returns', 'Returning Equipment'],
-            ['payments', 'Manage Payment'],
-            ['faq', 'FAQ']
-        ];
-
-    
-} else if (user.role === 'Guest') {
-
-    menus = [
-        ['dashboard', 'Dashboard'],
-        ['facilities', 'Facilities'],
-        ['bookings', 'Facility Booking'],
-        ['loans', 'Equipment Loan'],
-        ['returns', 'Return Information'],
-        ['payments', 'Payment Records'],
-        ['faq', 'FAQ']
-    ];
-
-} else {
-
-    menus = [
-        ['dashboard', 'Dashboard'],
-        ['facilities', 'Facilities'],
-        ['bookings', 'Facility Booking'],
-        ['loans', 'Equipment Loan'],
-        ['returns', 'Return Information'],
-        ['payments', 'Payment Records'],
-        ['faq', 'FAQ']
-    ];
-}
-
-
-    return tpl('tpl-shell-1', {
-        value1: isStaff ? 'staff-portal' : 'user-portal',
-        value2: user.role.toUpperCase(),
-        name: user.name,
-        value3: menus.map(([p, label]) => tpl('tpl-shell-2', {
-        value1: page === p ? 'active' : '',
-        p: p,
-        label: label
-    })).join(''),
-        content: content,
-        value4: isStaff ? 'STAFF MANAGEMENT PORTAL' : 'USER SELF-SERVICE PORTAL'
-    });
-}
-
-// ==========================================
-// DASHBOARD
-// ==========================================
-
-function dashboard() {
-
-    let pending = bookings.filter(
-        x => x.status === 'Pending' || x.status === 'Under Review'
-    ).length;
-
-    // STAFF DASHBOARD
-
-    if (user.role === 'Sport Staff') {
-
-        return tpl('tpl-dashboard-1', {
-        value1: head(
-            'Staff Operations Dashboard',
-            'Manage facility requests, equipment inventory and centre administration.'
-        ),
-        value2: stat('Booking Requests', bookings.length, '▣', 'All applications'),
-        value3: stat('Awaiting Review', pending, '◷', 'Requests needing action'),
-        value4: stat(
-                'Equipment Units',
-                equipment.reduce((a, x) => a + x.total, 0),
-                '⚒',
-                'Total equipment'
-            ),
-        value5: stat('Payment Records', payments.length, '＄', 'Rental records'),
-        value6: table(
-                    ['ID', 'Applicant', 'Facility', 'Date', 'Status'],
-
-                    bookings
-                    .filter(b => b.status === 'Pending' || b.status === 'Under Review')
-                    .map(b => tpl('tpl-dashboard-2', {
-        id: b.id,
-        name: b.name,
-        facility: b.facility,
-        date: b.date,
-        value1: badge(b.status)
-    }))
-                ),
-        value7: table(
-                ['Equipment', 'Total', 'Available', 'Storage', 'Condition'],
-
-                equipment.map(e => tpl('tpl-dashboard-3', {
-        name: e.name,
-        total: e.total,
-        available: e.available,
-        location: e.location,
-        value1: badge(e.condition)
-    }))
-            )
-    });
-    }
-
-    // GUEST DASHBOARD
-
-    if (user.role === 'Guest') {
-
-        return tpl('tpl-dashboard-4', {
-        value1: head(
-            'Guest Service Portal',
-            `Welcome, ${user.name}. Apply to use UMT sports facilities and track your requests.`
-        ),
-        value2: stat(
-                'My Bookings',
-                bookings.filter(x => x.name === user.name).length,
-                '▣',
-                'Your applications'
-            ),
-        value3: stat(
-                'My Loan Requests',
-                loans.filter(x => x.name === user.name).length,
-                '⇄',
-                'Equipment loan records'
-            ),
-        value4: stat(
-                'My Payments',
-                payments.filter(x => x.name === user.name).length,
-                '＄',
-                'Payment records'
-            ),
-        value5: stat('Facilities', facilities.length, '⌂', 'Facility types'),
-        value6: table(
-                    ['Facility', 'Date', 'Status'],
-
-                    bookings
-                    .filter(x => x.name === user.name)
-                    .map(b => tpl('tpl-dashboard-5', {
-        facility: b.facility,
-        date: b.date,
-        value1: badge(b.status)
-    }))
-                )
-    });
-    }
-
-    // UMT USER DASHBOARD
-
-    return tpl('tpl-dashboard-6', {
-        value1: head(
-        'My UMT Dashboard',
-        `Welcome back, ${user.name}. Manage your sports activities at UMT.`
-    ),
-        value2: stat(
-            'My Bookings',
-            bookings.filter(x => x.name === user.name).length,
-            '▣',
-            'Facility requests'
-        ),
-        value3: stat(
-            'My Loan Requests',
-            loans.filter(x => x.name === user.name).length,
-            '⇄',
-            'Equipment borrowing'
-        ),
-        value4: stat('Facilities', facilities.length, '⌂', 'Available facilities'),
-        value5: stat(
-            'Pending Requests',
-            bookings.filter(x => x.name === user.name && x.status === 'Pending').length,
-            '◷',
-            'Awaiting review'
-        ),
-        value6: table(
-                ['Facility', 'Date', 'Time', 'Status'],
-
-                bookings
-                .filter(x => x.name === user.name)
-                .map(b => tpl('tpl-dashboard-7', {
-        facility: b.facility,
-        date: b.date,
-        value1: b.time || '—',
-        value2: badge(b.status)
-    }))
-            )
-    });
-}
-
-// ==========================================
-// FACILITY MANAGEMENT
-// ==========================================
-
-function facilitiesPage() {
-
-    // STAFF VIEW
-
-    if (user.role === 'Sport Staff') {
-
-        return tpl('tpl-facilities-page-1', {
-        value1: head(
-            'Manage Facility',
-            'Maintain facility information, availability and operating condition.',
-            tpl('tpl-facilities-page-2')
-        ),
-        value2: table(
-                ['Facility ID', 'Facility', 'Type', 'Location', 'Availability', 'Condition', 'Action'],
-
-                
-facilities.map((f, i) => tpl('tpl-facilities-page-3', {
-    value1: String(i + 1).padStart(2, '0'),
-    value2: f[0],
-    value3: f[2],
-    value4: badge(f[3]),
-    value5: f[4] || 'UMT',
-    value6: f[5] || 'Good',
-    i: i,
-    goodSelected: (f[5] || 'Good') === 'Good' ? 'selected' : '',
-    damagedSelected: f[5] === 'Damaged' ? 'selected' : '',
-    maintenanceSelected: f[5] === 'Under Maintenance' ? 'selected' : ''
-}))
-
-            )
-    });
-    }
-
-    // USER VIEW
-
-    
-return tpl('tpl-facilities-page-4', {
-    value1: head(
-        'Sports Facilities',
-        'Explore available facilities and submit a booking application.',
-        tpl('tpl-facilities-page-5')
-    ),
-
-    value2: facilities.map(f => tpl('tpl-facilities-page-6', {
-        value1: f[1],
-        value2: f[0],
-        value3: `${f[2]} | ${f[4] || 'UMT'} | Condition: ${f[5] || 'Good'}`,
-        value4: badge(f[3]),
-        value5: f[0],
-
-        value6: (
-            f[3] !== 'Available' ||
-            (f[5] || 'Good') !== 'Good'
-        ) ? 'disabled' : ''
-    })).join('')
-});
-}
-
-function toggleFacilityForm() {
-    const form = document.getElementById('facilityForm');
-
-    if (!form) return;
-
-    form.hidden = !form.hidden;
-}
-
-
-function addFacility() {
-
-    const name = document.getElementById('facilityName').value.trim();
-    const type = document.getElementById('facilityType').value;
-    const location = document.getElementById('facilityLocation').value.trim();
-    const condition = document.getElementById('facilityCondition').value;
-
-    if (!name || !type || !location) {
-        alert('Please complete all required fields.');
-        return;
-    }
-
-    const exists = facilities.some(
-        f => f[0].toLowerCase() === name.toLowerCase()
-    );
-
-    if (exists) {
-        alert('This facility already exists.');
-        return;
-    }
-
-    facilities.push([
-        name,
-        '🏟️',
-        type,
-        condition === 'Good' ? 'Available' : 'Unavailable',
-        location,
-        condition
-    ]);
-
-    save('facilities', facilities);
-
-    alert('Facility added successfully!');
-
-    render();
-}
-
-
-function toggleFacility(i) {
-
-    facilities[i][3] =
-        facilities[i][3] === 'Available'
-            ? 'Unavailable'
-            : 'Available';
-
-            save('facilities', facilities);
-    render();
-}
-
-function editFacilityCondition(i, condition) {
-
-    if (!['Good', 'Damaged', 'Under Maintenance'].includes(condition)) {
-        toast('Invalid facility condition');
-        return;
-    }
-
-    facilities[i][5] = condition;
-
-    facilities[i][3] = condition === 'Good'
-        ? 'Available'
-        : 'Unavailable';
-
-    save('facilities', facilities);
-
-    toast('Facility condition updated successfully');
-
-    render();
-}
-
-// ==========================================
-// FACILITY BOOKING
-// ==========================================
-
-function bookingForm(pref = '') {
-
-    const isUMTUser = user.role === 'UMT User';
-
-    setTimeout(() => {
-        const form = document.querySelector('form[onsubmit^="submitBooking"]');
-        if (form) syncBookingTimeLimits(form);
-    }, 0);
-
-    return tpl('tpl-booking-form-1', {
-        name: user.name,
-
-        categoryDisplay: isUMTUser ? 'none' : 'block',
-        categoryDisabled: isUMTUser ? 'disabled' : '',
-        umtDisabled: isUMTUser ? '' : 'disabled',
-
-        value1: facilities.map(f => tpl('tpl-booking-form-2', {
-            value1: pref === f[0] ? 'selected' : '',
-            value2: f[0]
-        })).join('')
-    });
-}
-
-function openBooking(f = '') {
-
-    page = 'bookings';
-    render();
-
-    setTimeout(() => {
-        let s = $('select[name="facility"]');
-
-        if (s) s.value = f;
-    }, 0);
-}
-
-    function getLocalDateStr() {
-    const now = new Date();
-    const yyyy = now.getFullYear();
-    const mm = String(now.getMonth() + 1).padStart(2, '0');
-    const dd = String(now.getDate()).padStart(2, '0');
-    return `${yyyy}-${mm}-${dd}`;
-}
-
-const BOOKING_SLOTS = [
-    '08:00', '09:00', '10:00', '11:00', '12:00', '13:00',
-    '14:00', '15:00', '16:00', '17:00', '18:00', '19:00',
-    '20:00', '21:00', '22:00'
+// ======================================================
+// 3. INDOOR AND OUTDOOR FACILITIES
+// ======================================================
+
+const indoor = [
+  ['Gymnasium', '🏋️', 'Indoor fitness facility', 0, 0, 0],
+  ['Badminton Court', '🏸', 'Indoor court', 0, 1, 0],
+  ['Futsal/Handball Court', '⚽', 'Indoor court', 0, 2, 0],
+  ['Ping Pong Court', '🏓', 'Indoor court', 0, 0, 1],
+  ['Volleyball Court', '🏐', 'Indoor court', 0, 1, 1],
+  ['Netball Court (Indoor)', '🥅', 'Indoor court', 0, 2, 1]
 ];
 
-function timeToHour(t) {
-    return Number(String(t || '').split(':')[0]);
+const outdoor = [
+  ['Tennis Court', '🎾', 'Outdoor court', 1, 0, 0],
+  ['Sepak Takraw Court', '🥎', 'Outdoor court', 1, 1, 0],
+  ['Netball Court', '🥅', 'Outdoor court', 1, 2, 0],
+  ['Basketball Court', '🏀', 'Outdoor court', 1, 0, 1],
+  ['Lawn Bowls Court', '🟢', 'Outdoor court', 1, 1, 1],
+  ['Sports Complex Square', '🏟️', 'Outdoor square', 1, 2, 1],
+  ['Volleyball Court (Outdoor)', '🏐', 'Outdoor court', 2, 0, 0],
+  ['Squash Court', '🎾', 'Indoor court', 2, 2, 0],
+  ['Football Field', '⚽', 'Outdoor field', 2, 0, 1],
+  ['Stadium Track', '🏃', 'Outdoor track', 2, 1, 1],
+  ['Stadium Upper Room', '🏟️', 'Outdoor stadium', 2, 2, 1],
+  ['Sports Complex Elephant Runway', '🏃', 'Outdoor track', 3, 0, 0],
+  ['Swimming Pool', '🏊', 'Outdoor aquatic facility', 3, 1, 0]
+];
+
+const venues = [...indoor, ...outdoor];
+const facilities = get('facilities', []).filter(f =>
+  !['waterfall', 'multipurpose hall'].includes(
+    String(f[0]).trim().toLowerCase()
+  )
+);
+
+const findCourt = name =>
+  facilities.find(f => key(f[0]) === key(name));
+
+for (const [name, icon, type] of venues) {
+  const old = findCourt(name);
+
+  if (!old) {
+    facilities.push([name, icon, type, 'Available', 'UMT', 'Good']);
+  } else if (['fitness facility', 'aquatic facility'].includes(key(old[2]))) {
+    old[2] = type;
+  }
 }
 
-function getBookingDurationHours(start, end) {
-    return timeToHour(end) - timeToHour(start);
+save('facilities', facilities);
+
+// ======================================================
+// 4. FACILITY IMAGES 
+// ======================================================
+
+const facilityImages = {
+  // INDOOR
+  'Gymnasium': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Gym-scaled-2-2048x1357.jpg',
+  'Badminton Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor2-scaled-2-2048x1357.jpg',
+  'Futsal/Handball Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor-scaled-2-2048x1357.jpg',
+  'Ping Pong Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor-scaled-2-2048x1357.jpg',
+  'Volleyball Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor2-scaled-2-2048x1357.jpg',
+  'Netball Court (Indoor)': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor-scaled-2-2048x1357.jpg',
+
+  // OUTDOOR
+  'Tennis Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/01-IMG_1501-min-2.jpg',
+  'Sepak Takraw Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/01-IMG_1501-min-2.jpg',
+  'Netball Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/IMG_2557-min-scaled-2-2048x1536.jpg',
+  'Basketball Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Picture1-min-2.jpg',
+  'Lawn Bowls Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/IMG_1501-min-scaled-2-2048x1536.jpg',
+  'Sports Complex Square': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/IMG_2564-min-scaled-2-2048x1536.jpg',
+  'Volleyball Court (Outdoor)': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Picture1-min-2.jpg',
+  'Squash Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Sqa-scaled-2-2048x1357.jpg',
+  'Football Field': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Padang-Bola-Sepak-2.jpg',
+  'Stadium Track': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/DSC_2594-min-1-scaled-2-2048x1357.jpg',
+  'Stadium Upper Room': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/DSC_2607-min-scaled-2.jpg',
+  'Sports Complex Elephant Runway': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/DSC_2609-min-scaled-2-2048x1357.jpg',
+  'Swimming Pool': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/334173_241854632602595_1916548319_o-2.jpg'
+};
+
+function thumbnail(f) {
+  const name = f[0];
+  const photo = facilityImages[name]?.trim();
+
+  if (!photo) return '';
+
+  return `
+    <img
+      src="${esc(photo)}"
+      alt="${esc(name)}"
+      loading="lazy"
+      style="display:block;width:100%;height:100%;object-fit:cover;"
+      onerror="this.hidden=true;this.style.display='none';"
+    >
+  `;
 }
 
-function getCurrentTimeStr() {
-    const now = new Date();
-    const hh = String(now.getHours()).padStart(2, '0');
-    const mm = String(now.getMinutes()).padStart(2, '0');
-    return `${hh}:${mm}`;
+// ======================================================
+// 5. TARIKH, MASA DAN STATUS TEMPAHAN
+// ======================================================
+
+const hours = Array.from(
+  { length: 15 },
+  (_, i) => pad(i + 8) + ':00'
+);
+
+const good = f => f &&
+  f[3] === 'Available' &&
+  (f[5] || 'Good') === 'Good';
+
+const reservedBookings = (name, date) => bookings.filter(b =>
+  b.facility === name &&
+  b.date === date &&
+  ['Pending', 'Under Review', 'Approved'].includes(b.status)
+);
+
+function clash(name, date, start, end, ignore = null) {
+  return reservedBookings(name, date).some(b => {
+    if (b === ignore) return false;
+
+    const [from, to] = String(b.time || '').split(/\s*-\s*/);
+    const a = b.start || from;
+    const z = b.end || to;
+
+    return start < z && end > a;
+  });
 }
 
-function syncBookingTimeLimits(form) {
-    if (!form) return;
+function free(name, date, start, end) {
+  return date >= today() &&
+    (date !== today() || start > nowTime()) &&
+    !clash(name, date, start, end);
+}
 
-    const dateInput = form.querySelector('input[name="date"]');
-    const startSelect = form.querySelector('select[name="start"]');
-    const endSelect = form.querySelector('select[name="end"]');
-    const hint = form.querySelector('#bookingTimeHint');
-    if (!dateInput || !startSelect || !endSelect) return;
-
-    const today = getLocalDateStr();
-    const nowTime = getCurrentTimeStr();
-    const isUmtUser = user && user.role === 'UMT User';
-    const maxHours = isUmtUser ? 2 : 6;
-
-    dateInput.min = today;
-    if (dateInput.value && dateInput.value < today) {
-        dateInput.value = '';
-        toast('Booking date cannot be in the past.');
-    }
-
-    const prevStart = startSelect.value;
-    const prevEnd = endSelect.value;
-
-    const validStarts = BOOKING_SLOTS.filter(slot =>
-        dateInput.value !== today || slot > nowTime
+function getFacilityStatus(f, date) {
+    const slots = reservedBookings(f[0], date).map(b => b.time);
+  const canBook = good(f) &&
+    hours.slice(0, -1).some((time, i) =>
+      free(f[0], date, time, hours[i + 1])
     );
 
-    startSelect.innerHTML =
-        '<option value="">Select start time</option>' +
-        validStarts.map(slot => `<option value="${slot}">${slot}</option>`).join('');
+  let label = 'Available';
 
-    startSelect.value = validStarts.includes(prevStart) ? prevStart : '';
+  if (!good(f)) {
+    label = f[5] && f[5] !== 'Good' ? f[5] : 'Unavailable';
+  } else if (!canBook) {
+    label = 'No free slots';
+  } else if (slots.length) {
+    label = 'Partially Booked';
+  }
 
-    if (prevStart && !validStarts.includes(prevStart) && dateInput.value === today) {
-        toast(`Start time has already passed (current time: ${nowTime}).`);
-    }
-
-    const startVal = startSelect.value;
-    const validEnds = startVal
-        ? BOOKING_SLOTS.filter(slot => {
-            const diff = getBookingDurationHours(startVal, slot);
-            return diff > 0 && diff <= maxHours;
-        })
-        : [];
-
-    endSelect.innerHTML =
-        '<option value="">Select end time</option>' +
-        validEnds.map(slot => {
-            const hrs = getBookingDurationHours(startVal, slot);
-            return `<option value="${slot}">${slot} (${hrs} ${hrs === 1 ? 'hr' : 'hrs'})</option>`;
-        }).join('');
-
-    if (prevEnd && startVal) {
-        const prevDiff = getBookingDurationHours(startVal, prevEnd);
-        if (prevDiff <= 0) {
-            endSelect.value = '';
-            toast('End time must be later than start time.');
-        } else if (isUmtUser && prevDiff > 2) {
-            endSelect.value = '';
-            toast('Maximum booking duration for UMT User is 2 hours only.');
-        } else if (validEnds.includes(prevEnd)) {
-            endSelect.value = prevEnd;
-        } else {
-            endSelect.value = '';
-        }
-    } else {
-        endSelect.value = '';
-    }
-
-    if (hint) {
-        const lines = [];
-        if (dateInput.value === today) {
-            lines.push(`Today's bookings must start after ${nowTime}.`);
-        }
-        if (isUmtUser) {
-            lines.push('UMT User: maximum 2 hours per booking (hourly slots only).');
-        }
-        hint.textContent = lines.join(' ');
-        hint.style.display = lines.length ? 'block' : 'none';
-    }
+  return { canBook, label, slots };
 }
 
-function submitBooking(e) {
-    e.preventDefault();
-
-    let d = Object.fromEntries(new FormData(e.target));
-
-    if (user.role === 'UMT User') {
-        d.type = 'UMT User';
-    }
-
-    const durationHours = getBookingDurationHours(d.start, d.end);
-
-    if (!Number.isFinite(durationHours) || durationHours <= 0) {
-        toast('End time must be later than start time.');
-        return;
-    }
-
-    if (user.role === 'UMT User' && durationHours > 2) {
-        toast('Maximum booking duration for UMT User is 2 hours only.');
-        return;
-    }
-
-    let selectedFacility = facilities.find(f => f[0] === d.facility);
-
-    if (
-        !selectedFacility ||
-        selectedFacility[3] !== 'Available' ||
-        (selectedFacility[5] || 'Good') !== 'Good'
-    ) {
-        toast('This facility is currently unavailable for booking');
-        return;
-    }
-
-    let account = authUsers.find(a => a.username === user.username);
-
-    if (
-        account?.blacklistUntil &&
-        new Date() < new Date(account.blacklistUntil)
-    ) {
-        toast(
-            'Your account is blacklisted until ' +
-            new Date(account.blacklistUntil).toLocaleDateString()
-        );
-        return;
-    }
-
-    const today = getLocalDateStr();
-    const nowTime = getCurrentTimeStr();
-
-    if (d.date < today) {
-        toast('Booking date cannot be in the past.');
-        return;
-    }
-
-    if (d.date === today && d.start < nowTime) {
-        toast(`Start time has already passed (current time: ${nowTime}).`);
-        return;
-    }
-
-    if (d.start >= d.end) {
-        toast('End time must be later than start time.');
-        return;
-    }
-
-    let conflict = bookings.some(b =>
-        b.facility === d.facility &&
-        b.date === d.date &&
-        b.status === 'Approved' &&
-        d.start < b.time.split(' - ')[1] &&
-        d.end > b.time.split(' - ')[0]
-    );
-
-    if (conflict) {
-        toast('This facility has an overlapping approved booking');
-        return;
-    }
-
-    let id = 'BK-' + (1000 + bookings.length + 1);
-
-    bookings.unshift({
-        id,
-        name: d.name,
-        username: user.username,
-        facility: d.facility,
-        date: d.date,
-        time: d.start + ' - ' + d.end,
-        type: d.type,
-        status: 'Pending',
-        purpose: d.purpose
-    });
-
-    save('bookings', bookings);
-    toast('Booking request submitted');
-    render();
-}
-
-
-function bookingsPage() {
-
-    let visible = user.role === 'Sport Staff'
-        ? bookings
-        : bookings.filter(b => b.name === user.name);
-
-    let rows = visible.map(b => tpl('tpl-bookings-page-1', {
-        id: b.id,
-        name: b.name,
-        facility: b.facility,
-        date: b.date,
-        value1: b.time || '—',
-        value2: badge(b.status),
-        value3: user.role === 'Sport Staff' ? tpl('tpl-bookings-page-2', {
-            value1: ['Pending', 'Under Review'].includes(b.status)
-                ? tpl('tpl-bookings-page-3', {
-                    value1: bookings.indexOf(b),
-                    value2: bookings.indexOf(b)
-                })
-                : b.status === 'Approved' &&
-                  new Date(b.date + 'T00:00:00') < new Date(new Date().setHours(0, 0, 0, 0))
-                    ? tpl('tpl-bookings-page-7', {
-                        value1: bookings.indexOf(b)
-                    })
-                    : '—'
-        }) : ''
-    }));
-
-    if (user.role === 'Sport Staff') {
-
-        return tpl('tpl-bookings-page-4', {
-        value1: head(
-            'Booking Approvals',
-            'Review applications submitted by UMT users and external guests.'
-        ),
-        value2: table(
-                ['Booking ID', 'Applicant', 'Facility', 'Date', 'Time', 'Status', 'Action'],
-                rows
-            )
-    });
-    }
-
-    return tpl('tpl-bookings-page-5', {
-        value1: head(
-        'Facility Booking',
-        'Submit a facility request and monitor its approval status.'
-    ),
-        value2: bookingForm(),
-        value3: table(
-                ['Booking ID', 'Facility', 'Date', 'Status', 'Action'],
-
-        visible.map(b => tpl('tpl-bookings-page-6', {
-            id: b.id,
-            facility: b.facility,
-            date: b.date,
-            value1: badge(b.status),
-            value2: ['Pending', 'Approved'].includes(b.status)
-                ? `<button class="btn danger" onclick="cancelBooking(${bookings.indexOf(b)})">Cancel Booking</button>`
-                : '—'
-        }))
-            )
-    });
-}
-
-function setBooking(i, s) {
-
-    let booking = bookings[i];
-
-    if (!booking || !['Pending', 'Under Review'].includes(booking.status)) {
-        toast('This booking has already been processed');
-        return;
-    }
-
-    if (!['Approved', 'Rejected'].includes(s)) {
-        toast('Invalid booking status');
-        return;
-    }
-
-    if (s === 'Approved') {
-
-        let [start, end] = booking.time.split(' - ');
-
-        let conflict = bookings.some((b, index) => {
-
-            if (index === i) return false;
-
-            return (
-                b.facility === booking.facility &&
-                b.date === booking.date &&
-                b.status === 'Approved' &&
-                start < b.time.split(' - ')[1] &&
-                end > b.time.split(' - ')[0]
-            );
-        });
-
-        if (conflict) {
-            toast('This facility already has an approved booking for that time');
-            return;
-        }
-    }
-
-    booking.status = s;
-
-    save('bookings', bookings);
-
-    toast('Booking ' + s.toLowerCase());
-
-    render();
-}
-
-function cancelBooking(i) {
-
-    let booking = bookings[i];
-
-    if (!booking || !['Pending', 'Approved'].includes(booking.status)) {
-        toast('This booking cannot be cancelled');
-        return;
-    }
-
-    let today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    let bookingDate = new Date(booking.date + 'T00:00:00');
-
-    let daysBefore = Math.ceil(
-        (bookingDate - today) / (1000 * 60 * 60 * 24)
-    );
-
-    if (daysBefore < 7) {
-        toast('Cancellation must be made at least 7 days before the booking date');
-        return;
-    }
-
-    if (!confirm('Are you sure you want to cancel this booking?')) {
-        return;
-    }
-
-    booking.status = 'Cancelled';
-
-    save('bookings', bookings);
-
-    toast('Booking cancelled successfully');
-
-    render();
-}
-
-function markNoShow(i) {
-
-    let booking = bookings[i];
-
-    if (!booking || booking.status !== 'Approved') {
-        toast('This booking cannot be marked as no-show');
-        return;
-    }
-
-    let today = new Date();
-    today.setHours(0, 0, 0, 0);
-
-    let bookingDate = new Date(booking.date + 'T00:00:00');
-
-    if (bookingDate >= today) {
-        toast('No-show can only be recorded after the booking date');
-        return;
-    }
-
-    let account =
-        authUsers.find(a => a.username === booking.username) ||
-        authUsers.find(a => a.name === booking.name);
-
-    if (!account) {
-        toast('User account not found');
-        return;
-    }
-
-    booking.status = 'No-show';
-
-    account.noShows = (account.noShows || 0) + 1;
-
-    if (account.noShows >= 3) {
-
-        let blacklistDate = new Date();
-        blacklistDate.setDate(blacklistDate.getDate() + 7);
-
-        account.blacklistUntil = blacklistDate.toISOString();
-        account.noShows = 0;
-
-        toast('User blacklisted for 7 days due to 3 no-shows');
-
-    } else {
-        toast('No-show recorded. Total: ' + account.noShows + '/3');
-    }
-
-    save('bookings', bookings);
-    save('auth_users', authUsers);
-
-    render();
-}
-
-// ==========================================
-// EQUIPMENT MANAGEMENT
-// ==========================================
-
-function equipmentPage() {
-
-    let rows = equipment.map((e, i) => tpl('tpl-equipment-page-1', {
-        id: e.id,
-        name: e.name,
-        category: e.category,
-        total: e.total,
-        available: e.available,
-        location: e.location,
-        value1: badge(e.condition),
-        value2: user.role === 'Sport Staff' ? tpl('tpl-equipment-page-2', {
-        i: i
-    }) : ''
-    }));
-
-    return tpl('tpl-equipment-page-3', {
-        value1: head(
-        user.role === 'Sport Staff' ? 'Manage Equipment' : 'Equipment Inventory',
-        'Monitor sports equipment stock across storage locations.',
-        user.role === 'Sport Staff'
-            ? tpl('tpl-equipment-page-4')
-            : ''
-    ),
-        value2: stat('Equipment Types', equipment.length, '⚒', 'Registered items'),
-        value3: stat(
-            'Total Units',
-            equipment.reduce((a, e) => a + e.total, 0),
-            '▤',
-            'All storage locations'
-        ),
-        value4: stat(
-            'Available Units',
-            equipment.reduce((a, e) => a + e.available, 0),
-            '✓',
-            'Ready for borrowing'
-        ),
-        value5: stat('Storage Areas', 3, '⌂', 'Store 1, 2 and 3'),
-        value6: table(
-            [
-                'Item ID',
-                'Equipment',
-                'Category',
-                'Total',
-                'Available',
-                'Storage',
-                'Condition',
-                ...(user.role === 'Sport Staff' ? ['Action'] : [])
-            ],
-            rows
-        )
-    });
-}
-
-function addEquipment() {
-
-    let name = prompt('Equipment name:');
-
-    if (!name) return;
-
-    let total = Number(prompt('Total stock:', '10'));
-
-    if (!Number.isInteger(total) || total < 0) {
-        toast('Enter a valid quantity');
-        return;
-    }
-
-    let loc = prompt('Storage location:', 'Store 1');
-
-    let brand = prompt('Equipment brand:');
-
-    let price = Number(prompt('Equipment price (RM):'));
-
-    let specifications = prompt('Equipment specifications:');
-
-    if (!brand || !specifications || !Number.isFinite(price) || price <= 0) {
-        toast('Please enter valid equipment details');
-        return;
-    }
-
-    equipment.push({
-        id: 'EQ-' + String(equipment.length + 1).padStart(3, '0'),
-        name,
-        category: 'Sports equipment',
-        brand,
-        price,
-        specifications,
-        total,
-        available: total,
-        location: loc || 'Store 1',
-        condition: 'Good'
-    });
-
-    save('equipment', equipment);
-
-    render();
-}
-
-function editStock(i) {
-
-    let n = prompt('Enter additional stock quantity:');
-
-    if (n === null) return;
-
-    n = Number(n);
-
-    if (!Number.isInteger(n) || n <= 0) {
-        toast('Enter a valid stock quantity');
-        return;
-    }
-
-    equipment[i].total += n;
-    equipment[i].available += n;
-
-    save('equipment', equipment);
-
-    toast('Stock updated successfully');
-
-    render();
-}
-
-// ==========================================
-// EQUIPMENT LOAN
-// ==========================================
-
-function loansPage() {
-
-    let visibleLoans = user.role === 'Sport Staff'
-        ? loans
-        : loans.filter(l => l.name === user.name);
-
-    return tpl('tpl-loans-page-1', {
-        value1: head(
-        user.role === 'Sport Staff' ? 'Manage Equipment Loans' : 'Equipment Loan',
-        'Request sports equipment and monitor loan approval.'
-    ),
-        value2: user.role !== 'Sport Staff' ? tpl('tpl-loans-page-2', {
-        name: user.name,
-        value1: equipment.map(e => tpl('tpl-loans-page-3', {
-        name: e.name
-    })).join('')
-    }) : '',
-        value3: table(
-            ['Loan ID', 'Applicant', 'Equipment', 'Quantity', 'Return Date', 'Status', 'Action'],
-
-            visibleLoans.map(l => tpl('tpl-loans-page-4', {
-        id: l.id,
-        name: l.name,
-        item: l.item,
-        qty: l.qty,
-        due: l.due,
-        value1: badge(l.status),
-        value2: user.role === 'Sport Staff' && l.status === 'Pending' ? tpl('tpl-loans-page-5', {
-        value1: loans.indexOf(l),
-        value2: loans.indexOf(l)
-    }) : '—'
-    }))
-        )
-    });
-}
-
-function submitLoan(e) {
-
-    e.preventDefault();
-
-    let d = Object.fromEntries(new FormData(e.target));
-
-    let quantity = Number(d.qty);
-
-    if (!Number.isInteger(quantity) || quantity <= 0) {
-        toast('Enter a valid loan quantity');
-        return;
-    }
-
-    let item = equipment.find(x => x.name === d.item);
-
-    if (!item || quantity > item.available) {
-        toast('Not enough equipment stock available');
-        return;
-    }
-
-    loans.unshift({
-        id: 'LN-' + (201 + loans.length),
-        ...d,
-        qty: Number(d.qty),
-        status: 'Pending'
-    });
-
-    save('loans', loans);
-
-    toast('Loan request submitted');
-
-    render();
-}
-
-function approveLoan(i) {
-
-    console.log('Approve clicked. Index:', i);
-    console.log('Loan:', loans[i]);
-
-    let l = loans[i];
-
-    if (!l || l.status !== 'Pending') {
-        toast('This loan request has already been processed');
-        return;
-    }
-
-    let e = equipment.find(x => x.name === l.item);
-
-    if (!e || e.available < l.qty) {
-        toast('Insufficient stock');
-        return;
-    }
-
-    e.available -= l.qty;
-    l.status = 'Approved';
-
-    save('loans', loans);
-    save('equipment', equipment);
-
-    toast('Loan approved successfully');
-    render();
-}
-
-function rejectLoan(i) {
-
-    loans[i].status = 'Rejected';
-
-    save('loans', loans);
-
-    render();
-}
-
-// ==========================================
-// EQUIPMENT RETURN
-// ==========================================
-
-
-function returnsPage() {
-
-    // USER VIEW
-
-    if (user.role !== 'Sport Staff') {
-
-        return tpl('tpl-returns-page-1', {
-            value1: head(
-                'Return Information',
-                'Check your borrowed equipment and return it to Sport Centre personnel.'
-            ),
-
-            value2: table(
-                ['Loan ID', 'Equipment', 'Quantity', 'Expected Return', 'Status'],
-
-                loans
-                    .filter(l => l.name === user.name)
-                    .map(l => tpl('tpl-returns-page-2', {
-                        id: l.id,
-                        item: l.item,
-                        qty: l.qty,
-                        due: l.due,
-                        value1: badge(l.status)
-                    }))
-            )
-        });
-    }
-
-    // STAFF VIEW
-
-    let eligibleLoans = loans.filter(l =>
-        l.status === 'Approved' &&
-        (l.returnedQty || 0) < l.qty
-    );
-
-    return tpl('tpl-returns-page-3', {
-
-        value1: head(
-            'Returning Equipment',
-            'Record returned equipment and inspect its condition.'
-        ),
-
-        value2: eligibleLoans.map(l =>
-            tpl('tpl-returns-page-4', {
-                id: l.id,
-                name: l.name,
-                item: l.item,
-                remaining: l.qty - (l.returnedQty || 0)
-            })
-        ).join(''),
-
-        value3: table(
-            ['Return ID', 'Borrower', 'Equipment', 'Quantity', 'Condition', 'Notes', 'Next Action'],
-
-            returns.map(r =>
-                tpl('tpl-returns-page-5', {
-                    id: r.id,
-                    name: r.name,
-                    item: r.item,
-                    qty: r.qty,
-                    value1: badge(r.condition),
-                    value2: r.notes || '—',
-                    value3: (() => {
-                        if (r.condition === 'Lost') {
-
-                            const replacedQty = replacements
-                                .filter(x => x.returnId === r.id)
-                                .reduce((sum, x) => sum + Number(x.qty || 0), 0);
-
-                            if (replacedQty === 0) {
-                                return 'Replacement Required';
-                            }
-
-                            if (replacedQty >= Number(r.qty)) {
-                                return 'Fully Replaced';
-                            }
-
-                            return 'Partially Replaced';
-                        }
-
-                        if (r.condition === 'Damaged') {
-                            return 'Disposal Pending';
-                        }
-
-                        return 'Inventory Updated';
-                    })()
-                })
-            )
-        ),
-
-        
-        // EQUIPMENT REPLACEMENT FORM
-
-        value4: returns.some(r =>
-            r.condition === 'Lost' &&
-            r.qty > replacements
-                .filter(x => x.returnId === r.id)
-                .reduce((sum, x) => sum + Number(x.qty || 0), 0)
-        )
-            ? tpl('tpl-returns-page-6', {
-                value1: returns
-                    .filter(r =>
-                        r.condition === 'Lost' &&
-                        r.qty > replacements
-                            .filter(x => x.returnId === r.id)
-                            .reduce((sum, x) => sum + Number(x.qty || 0), 0)
-                    )
-                    .map(r =>
-                        '<option value="' + r.id + '">' +
-                        r.id + ' | ' + r.item +
-                        ' | Quantity Lost: ' + r.qty +
-                        '</option>'
-                    )
-                    .join('')
-            })
-            : ''
-
-    });
-}
-
-
-
-function submitReturn(e) {
-
-    e.preventDefault();
-
-    let d = Object.fromEntries(new FormData(e.target));
-
-    if (!['Good', 'Damaged', 'Lost'].includes(d.condition)) {
-        toast('Invalid equipment condition');
-        return;
-    }
-
-    // Find the selected loan
-    let loan = loans.find(l => l.id === d.loanId);
-
-    if (!loan || loan.status !== 'Approved') {
-        toast('Invalid or unapproved loan');
-        return;
-    }
-
-    // Check remaining quantity
-    let returnedQty = loan.returnedQty || 0;
-    let remainingQty = loan.qty - returnedQty;
-    let qty = Number(d.qty);
-
-    if (!Number.isInteger(qty) || qty < 1 || qty > remainingQty) {
-        toast('Invalid return quantity');
-        return;
-    }
-
-    // Find equipment
-    let item = equipment.find(x => x.name === loan.item);
-
-    if (!item) {
-        toast('Equipment record not found');
-        return;
-    }
-
-    // Create return record
-    let returnRecord = {
-        id: 'RT-' + (401 + returns.length),
-        loanId: loan.id,
-        name: loan.name,
-        item: loan.item,
-        qty: qty,
-        condition: d.condition,
-        notes: d.notes || '',
-        inventoryAdjusted: true
-    };
-
-    returns.unshift(returnRecord);
-
-    // Update returned quantity
-    loan.returnedQty = returnedQty + qty;
-
-    // Update inventory
-    if (d.condition === 'Good') {
-        item.available += qty;
-    }
-
-    if (d.condition === 'Lost') {
-        item.total -= qty;
-    }
-
-    // Save all records
-    save('loans', loans);
-    save('returns', returns);
-    save('equipment', equipment);
-
-    toast('Return record saved successfully');
-
-    render();
-}
-
-
-function submitReplacement(e) {
-
-    e.preventDefault();
-
-    const d = Object.fromEntries(new FormData(e.target));
-
-    const lostRecord = returns.find(r =>
-        r.id === d.returnId &&
-        r.condition === 'Lost'
-    );
-
-    if (!lostRecord) {
-        toast('Invalid lost equipment record');
-        return;
-    }
-
-    const original = equipment.find(x =>
-        x.name === lostRecord.item
-    );
-
-    if (!original) {
-        toast('Original equipment not found');
-        return;
-    }
-
-    // Calculate quantity already replaced
-    const alreadyReplaced = replacements
-        .filter(r => r.returnId === lostRecord.id)
-        .reduce((sum, r) => sum + Number(r.qty || 0), 0);
-
-    const remainingQty = lostRecord.qty - alreadyReplaced;
-    const replacementQty = Number(d.qty);
-
-    // Validate replacement quantity
-    if (
-        !Number.isInteger(replacementQty) ||
-        replacementQty < 1 ||
-        replacementQty > remainingQty
-    ) {
-        toast('Replacement quantity exceeds remaining lost quantity');
-        return;
-    }
-
-    // Save verified replacement
-    replacements.unshift({
-        id: 'RP-' + (501 + replacements.length),
-        returnId: lostRecord.id,
-        borrower: lostRecord.name,
-        item: original.name,
-        category: original.category,
-        brand: original.brand,
-        price: Number(original.price),
-        qty: replacementQty,
-        specs: original.specs || original.specifications || '',
-        status: 'Verified'
-    });
-
-    // Update equipment inventory
-    original.total += replacementQty;
-    original.available += replacementQty;
-
-    save('replacements', replacements);
-    save('equipment', equipment);
-
-    toast('Replacement verified successfully');
-
-    render();
-}
-
-
-
-function onLostEquipmentChange(selectEl) {
-
-    const form = selectEl?.closest('form');
-    if (!form) return;
-
-    const getField = id => form.querySelector('#' + id);
-
-    const nameInput = getField('replacementName');
-    const categoryInput = getField('replacementCategory');
-    const brandInput = getField('replacementBrand');
-    const priceInput = getField('replacementPrice');
-    const specsInput = getField('replacementSpecs');
-    const lostQtyInput = getField('replacementLostQty');
-    const remainingQtyInput = getField('replacementRemainingQty');
-    const qtyInput = getField('replacementQty');
-    const submitButton = getField('replacementSubmit');
-
-    const fields = [
-        nameInput,
-        categoryInput,
-        brandInput,
-        priceInput,
-        specsInput,
-        lostQtyInput,
-        remainingQtyInput
-    ];
-
-    const clearForm = () => {
-        fields.forEach(input => {
-            if (input) input.value = '';
-        });
-
-        if (qtyInput) {
-            qtyInput.value = '';
-            qtyInput.disabled = true;
-            qtyInput.removeAttribute('max');
-        }
-
-        if (submitButton) submitButton.disabled = true;
-    };
-
-    const lostRecord = returns.find(r =>
-        r.id === selectEl.value &&
-        r.condition === 'Lost'
-    );
-
-    if (!lostRecord) {
-        clearForm();
-        return;
-    }
-
-    const original = equipment.find(x =>
-        String(x.name).trim().toLowerCase() ===
-        String(lostRecord.item).trim().toLowerCase()
-    );
-
-    if (!original) {
-        clearForm();
-        toast('Original equipment not found');
-        return;
-    }
-
-    const alreadyReplaced = replacements
-        .filter(r => r.returnId === lostRecord.id)
-        .reduce((sum, r) => sum + Number(r.qty || 0), 0);
-
-    const remainingQty = lostRecord.qty - alreadyReplaced;
-
-    // Display original equipment requirements
-    nameInput.value = original.name;
-    categoryInput.value = original.category;
-    brandInput.value = original.brand;
-    priceInput.value = Number(original.price).toFixed(2);
-    specsInput.value = original.specs || original.specifications || '';
-    lostQtyInput.value = lostRecord.qty;
-    remainingQtyInput.value = remainingQty;
-
-    // Allow staff to enter only the remaining quantity
-    qtyInput.value = '';
-    qtyInput.min = 1;
-    qtyInput.max = remainingQty;
-    qtyInput.disabled = remainingQty <= 0;
-
-    if (submitButton) {
-        submitButton.disabled = remainingQty <= 0;
-    }
-}
-
-
-
-// ==========================================
-// PAYMENT MANAGEMENT
-// ==========================================
-
-function paymentsPage() {
-
-    const visible = user.role === 'Sport Staff'
-        ? payments
-        : payments.filter(p => p.name === user.name);
-
-    const ratePanel = tpl('tpl-payments-page-1', {
-        value1: table(
-            ['Guest Category', 'Weekday Rate', 'Weekend Rate'],
-
-            [
-                
-                ['Government Organisation', 'RM 30/hour', 'RM 40/hour'],
-                ['Private Organisation', 'RM 50/hour', 'RM 70/hour'],
-                ['Individual / Public', 'RM 15/hour', 'RM 20/hour']
-            
-            ].map(r => tpl('tpl-payments-page-2', {
-        value1: r[0],
-        value2: r[1],
-        value3: r[2]
-    }))
-        )
-    });
-
-    const staffForm = user.role === 'Sport Staff' ? tpl('tpl-payments-page-3') : '';
-
-    return tpl('tpl-payments-page-4', {
-        value1: head(
-        user.role === 'Sport Staff' ? 'Manage Payment' : 'My Payment Records',
-        'Maintain rental charges and payment confirmation records.'
-    ),
-        value2: user.role === 'Guest' ? ratePanel : '',
-        staffForm: staffForm,
-        value3: user.role === 'Sport Staff'
-                ? 'Payment Records'
-                : 'My Payment Records',
-        value4: table(
-            ['Payment ID', 'Applicant', 'Purpose', 'Amount', 'Date', 'Status', 'Action'],
-
-            visible.map(p => tpl('tpl-payments-page-5', {
-        id: p.id,
-        name: p.name,
-        purpose: p.purpose,
-        value1: Number(p.amount).toFixed(2),
-        date: p.date,
-        value2: badge(p.status),
-        value3: user.role === 'Sport Staff' && p.status === 'Pending'
-                            ? tpl('tpl-payments-page-6', {
-        value1: payments.indexOf(p)
-    })
-                            : '—'
-    }))
-        )
-    });
-}
-
-function submitPayment(e) {
-
-    e.preventDefault();
-
-    let d = Object.fromEntries(new FormData(e.target));
-
-    let amount = Number(d.amount);
-
-    if (!Number.isFinite(amount) || amount <= 0) {
-        toast('Please enter a valid payment amount');
-        return;
-    }
-
-    if (!d.name || !d.name.trim() || !d.purpose || !d.purpose.trim()) {
-        toast('Please complete all payment details');
-        return;
-    }
-
-    payments.unshift({
-        id: 'PY-' + (301 + payments.length),
-        ...d,
-        amount: amount,
-        status: 'Pending'
-    });
-
-    save('payments', payments);
-
-    toast('Payment record saved');
-
-    render();
-}
-
-function verifyPayment(i) {
-
-    payments[i].status = 'Paid';
-
-    save('payments', payments);
-
-    render();
-}
-
-// ==========================================
-// FAQ
-// ==========================================
-
-function faqPage() {
-
-    let questions = lang === 'en'
-        ? [
-            [
-                'How do I book a sports facility?',
-                'Choose a facility, enter the booking date and time, and submit your request. Sport Staff will review and approve or reject the application.'
-            ],
-            [
-                'When is my booking confirmed?',
-                'Your booking is confirmed only after Sport Staff approves the request.'
-            ],
-            [
-                'What is the cancellation policy?',
-                'Cancellation requests must be submitted at least one week before the scheduled programme.'
-            ],
-            [
-                'How do I borrow equipment?',
-                'Select the equipment, enter the quantity and expected return date, then submit the loan request.'
-            ],
-            [
-                'What happens if equipment is damaged?',
-                'Return the damaged item to Sport Centre personnel as evidence. Staff records the condition and prepares a disposal report for approval.'
-            ],
-            [
-                'What if equipment is lost?',
-                'A replacement is required. Sport Staff will inspect the replacement.'
-            ],
-            [
-                'How do I pay facility rental charges?',
-                'Payment is made through the Treasurer’s Office after the programme.'
-            ]
-        ]
-        : [
-            [
-                'Bagaimanakah cara menempah kemudahan sukan?',
-                'Pilih kemudahan, masukkan tarikh dan masa, kemudian hantar permohonan. Staf Sukan akan menyemak permohonan.'
-            ],
-            [
-                'Bilakah tempahan disahkan?',
-                'Tempahan hanya disahkan selepas diluluskan oleh Staf Sukan.'
-            ],
-            [
-                'Apakah polisi pembatalan?',
-                'Permohonan pembatalan perlu dihantar sekurang-kurangnya satu minggu sebelum program.'
-            ],
-            [
-                'Bagaimanakah cara meminjam peralatan?',
-                'Pilih peralatan, masukkan kuantiti dan tarikh pemulangan, kemudian hantar permohonan.'
-            ],
-            [
-                'Apakah yang berlaku jika peralatan rosak?',
-                'Pulangkan peralatan rosak kepada Staf Sukan sebagai bukti.'
-            ],
-            [
-                'Bagaimana jika peralatan hilang?',
-                'Penggantian diperlukan dan Staf Sukan akan memeriksa peralatan gantian.'
-            ],
-            [
-                'Bagaimanakah cara membuat bayaran?',
-                'Bayaran dibuat melalui Pejabat Bendahari selepas program selesai.'
-            ]
-        ];
-
-    return tpl('tpl-faq-page-1', {
-        value1: head(
-        'Frequently Asked Questions',
-        'Find information about registration, bookings, equipment and payments.'
-    ),
-        value2: lang === 'en' ? 'selected' : '',
-        value3: lang === 'ms' ? 'selected' : '',
-        value4: questions.map(x => tpl('tpl-faq-page-2', {
-        value1: x[0],
-        value2: x[1]
-    })).join('')
-    });
-}
-
-// ==========================================
-// PUBLIC HOMEPAGE
-// ==========================================
-
-function getFacilityStatus(facilityRow, selectedDate) {
-    const [name, , type = '', status = 'Available', , condition = 'Good'] = facilityRow;
-
-    if (status !== 'Available' || condition !== 'Good') {
-        return { label: condition !== 'Good' ? condition : 'Unavailable', canBook: false, bookedSlots: [] };
-    }
-
-    const bookedSlots = bookings
-        .filter(b => b.facility === name && b.date === selectedDate && b.status === 'Approved')
-        .map(b => b.time || 'Booked');
-
-    return {
-        label: bookedSlots.length ? 'Partially Booked' : 'Available',
-        canBook: true,
-        bookedSlots
-    };
-}
+// ======================================================
+// 6. FILTER ALL / INDOOR / OUTDOOR / AVAILABLE
+// ======================================================
 
 function renderAvailabilityPreview() {
-    const section = document.getElementById('availability-preview');
-    const grid = document.getElementById('availabilityGrid');
-    const dateInput = document.getElementById('previewDate');
-    if (!section || !grid || !dateInput) return;
+  const section = id('availability-preview');
+  const grid = id('availabilityGrid');
+  const input = id('previewDate');
 
-    const today = getLocalDateStr();
-    dateInput.min = today;
+  if (!section || !grid || !input) return;
 
-    if (!dateInput.value || dateInput.value < today) {
-        if (dateInput.value && dateInput.value < today) {
-            toast('Past dates are not available.');
-        }
-        dateInput.value = today;
+  section.hidden = false;
+  input.min = today();
+
+  if (!input.value || input.value < input.min) {
+    input.value = input.min;
+  }
+
+  previewDay = input.value;
+
+  section.querySelectorAll('[data-filter]').forEach(button => {
+    const active = button.dataset.filter === availabilityFilter;
+    button.classList.toggle('active', active);
+    button.setAttribute('aria-pressed', String(active));
+  });
+
+  const list = availabilityFilter === 'indoor'
+    ? indoor
+    : availabilityFilter === 'outdoor'
+      ? outdoor
+      : null;
+
+  const rank = f => list.findIndex(v => key(v[0]) === key(f[0]));
+
+  const rows = facilities.filter(f => {
+    if (availabilityFilter === 'available') {
+      return getFacilityStatus(f, previewDay).canBook;
     }
-    const selectedDate = dateInput.value;
 
-    section.hidden = !availabilityOpen;
-    if (!availabilityOpen) return;
+    if (!list || rank(f) >= 0) return true;
 
-    const filtered = facilities.filter(f => {
-        const typeText = String(f[2] || '').toLowerCase();
-        const info = getFacilityStatus(f, selectedDate);
-        if (availabilityFilter === 'indoor') return typeText.includes('indoor');
-        if (availabilityFilter === 'outdoor') return typeText.includes('outdoor') || typeText.includes('field');
-        if (availabilityFilter === 'available') return info.canBook;
-        return true;
-    });
+    return list === indoor
+      ? /indoor|fitness/i.test(f[2])
+      : /outdoor|field/i.test(f[2]);
+  });
 
-    const facilityImages = {
-        'Badminton Court': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor2-scaled-2.jpg.webp',
-        'Swimming Pool': 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Kolam-Terjun-2-1568x1046.jpg',
-        'Football Field': 'https://images.unsplash.com/photo-1574629810360-7efbbe195018?auto=format&fit=crop&w=800&q=80',
-        'Basketball Court': 'https://images.unsplash.com/photo-1546519638-68e109498ffc?auto=format&fit=crop&w=800&q=80',
-        'Netball Court': 'https://images.unsplash.com/photo-1519861531473-9200262188bf?auto=format&fit=crop&w=800&q=80',
-        'Multipurpose Hall': 'https://images.unsplash.com/photo-1504450758481-7338eba7524a?auto=format&fit=crop&w=800&q=80',
-        'Tennis Court': 'https://images.unsplash.com/photo-1595435934249-5df7ed86e1c0?auto=format&fit=crop&w=800&q=80',
-        'Squash Court': 'https://images.unsplash.com/photo-1622279457486-62dcc4a431d6?auto=format&fit=crop&w=800&q=80',
-        'Gymnasium': 'https://images.unsplash.com/photo-1534438327276-14e5300c3a48?auto=format&fit=crop&w=800&q=80'
-    };
-    const fallbackImg = 'https://hepa.umt.edu.my/wp-content/uploads/2021/03/Indoor2-scaled-2.jpg.webp';
+  // Ikut susunan gambar rujukan.
+  if (list) {
+    rows.sort((a, b) =>
+      (rank(a) < 0 ? 999 : rank(a)) -
+      (rank(b) < 0 ? 999 : rank(b))
+    );
+  }
 
-    grid.innerHTML = filtered.map(f => {
-        const [name, icon, type, , location] = f;
-        const info = getFacilityStatus(f, selectedDate);
-        const safeName = String(name).replace(/'/g, "\\'");
-        const imgSrc = facilityImages[name] || fallbackImg;
+  grid.innerHTML = join(rows, f => {
+    const i = facilities.indexOf(f);
+    const info = getFacilityStatus(f, previewDay);
+    const state = !info.canBook
+      ? 'is-booked'
+      : info.slots.length ? 'is-partial' : '';
 
-        const statusClass = !info.canBook
-            ? 'is-booked'
-            : info.bookedSlots.length
-                ? 'is-partial'
-                : '';
+    const note = info.slots.length
+     ? 'Reserved: ' + esc(info.slots.join(', '))
+     : 'No reserved slots on this date';
 
-        const slotNote = info.bookedSlots.length
-            ? `Booked: ${info.bookedSlots.join(', ')}`
-            : 'No approved bookings on this date';
+    return `
+      <article class="slot-card">
+        <div class="facility-thumb-wrap">
+          ${thumbnail(f)}
+          <span class="status-pill ${state}">${esc(info.label)}</span>
+        </div>
 
-        return `
-            <article class="slot-card">
-                <div class="facility-thumb-wrap">
-                    <img src="${imgSrc}" alt="${name}" loading="lazy">
-                    <span class="status-pill ${statusClass}">${info.label}</span>
-                </div>
-                <div class="facility-card-body">
-                    <h3 class="facility-card-title">${icon} ${name}</h3>
-                    <div class="facility-meta">
-                        <span>📍 ${type} • ${location || 'UMT'}</span>
-                        <span>🕒 8.00 AM - 10.00 PM</span>
-                    </div>
-                    <p class="facility-slot-note">${slotNote}</p>
-                    <div class="facility-card-actions">
-                        <button type="button" class="view-details-link" onclick="openAvailabilityPreview('all')">View Details →</button>
-                        ${
-                            info.canBook
-                                ? `<button type="button" class="book-now-btn" onclick="bookFromPreview('${safeName}')">Book Now</button>`
-                                : `<button type="button" class="btn secondary" disabled>Unavailable</button>`
-                        }
-                    </div>
-                </div>
-            </article>
-        `;
-    }).join('');
+        <div class="facility-card-body">
+          <h3 class="facility-card-title">
+            ${esc(f[1])} ${esc(f[0])}
+          </h3>
+
+          <div class="facility-meta">
+            <span>📍 ${esc(f[2])} • ${esc(f[4] || 'UMT')}</span>
+            <span>🕒 8.00 AM - 10.00 PM</span>
+          </div>
+
+          <p class="facility-slot-note">${note}</p>
+
+          <div class="facility-card-actions">
+            <button type="button" class="view-details-link"
+              onclick="detailsFor(${i})">
+              View Details →
+            </button>
+
+            <button type="button" class="book-now-btn"
+              onclick="bookFromPreview(${i})"
+              ${info.canBook ? '' : 'disabled'}>
+              ${info.canBook ? 'Book Now' : 'Unavailable'}
+            </button>
+          </div>
+        </div>
+      </article>
+    `;
+  }) || '<p role="status">No facilities match this filter.</p>';
+}
+
+function detailsFor(i) {
+  const f = facilities[i];
+  if (!f) return;
+
+  const info = getFacilityStatus(f, previewDay);
+
+  alert([
+    f[0],
+    f[2],
+    f[4] || 'UMT',
+    previewDay,
+    info.label,
+    ...info.slots
+  ].join('\n'));
 }
 
 function openAvailabilityPreview(mode = 'all') {
-    if (mode === 'Equipment Loan') {
-        availabilityFilter = 'available';
-    } else {
-        availabilityFilter = 'all';
-    }
-    availabilityOpen = true;
+  availabilityFilter = ['all', 'indoor', 'outdoor', 'available']
+    .includes(mode) ? mode : 'all';
 
-    document.querySelectorAll('#availability-preview .filter-btn').forEach(btn => {
-        btn.classList.toggle('active', btn.dataset.filter === availabilityFilter);
-    });
+  renderAvailabilityPreview();
 
-    renderAvailabilityPreview();
-    document.getElementById('availability-preview')?.scrollIntoView({ behavior: 'smooth' });
+  id('availability-preview')?.scrollIntoView({
+    behavior: 'smooth'
+  });
 }
 
-function closeAvailabilityPreview() {
-    availabilityOpen = false;
-    renderAvailabilityPreview();
-}
-
-function bookFromPreview(facilityName) {
-    pendingFacility = facilityName;
-    sessionStorage.setItem('umt_pending_facility', facilityName);
-    showAuth('login');
-}
+// ======================================================
+// 7. HOMEPAGE — BUANG SELURUH SECTION YANG BERULANG
+// ======================================================
 
 function homePage() {
+  const cards = [
+    ['▣', 'Facility Booking', 'Browse facilities and submit booking applications.'],
+    ['⇄', 'Equipment Loan', 'Request equipment and check loan status.'],
+    ['⌂', 'Sport Facilities', 'Explore UMT sports and recreation facilities.']
+  ];
 
-    const serviceCards = [
-        ['▣', 'Facility Booking', 'Browse facilities and submit booking applications.'],
-        ['⇄', 'Equipment Loan', 'Request equipment and check loan status.'],
-        ['⌂', 'Sport Facilities', 'Explore UMT sports and recreation facilities.']
-    ];
-
-    return tpl('tpl-home-page-1', {
-        value1: serviceCards.map(([icon, title, desc]) => tpl('tpl-home-page-2', {
-        icon: icon,
-        title: title,
-        desc: desc
-    })).join(''),
-        value2: facilities.slice(0, 6).map(f => tpl('tpl-home-page-3', {
-        value1: f[1],
-        value2: f[0]
-    })).join('')
-    });
+  return T(
+    'home-page-1',
+    join(cards, ([icon, title, desc]) =>
+      tpl('home-page-2', { icon, title, desc })
+    ),
+    ''
+  );
 }
 
-// ==========================================
-// MAIN RENDER FUNCTION
-// ==========================================
+function setupHome() {
 
-function render() {
+  id('facilities')?.remove();
 
-    let root = $('#root');
+  document.querySelectorAll(
+    '#root a[href="#facilities"]'
+  ).forEach(link => {
 
-    if (user && !allowedPages().includes(page)) {
-        page = 'dashboard';
-    }
+    link.href = '#availability-preview';
 
-    // PUBLIC HOMEPAGE
-
-    if (!user && view === 'home') {
-        root.innerHTML = homePage();
-
-        const dateInput = document.getElementById('previewDate');
-        if (dateInput) {
-            const today = getLocalDateStr();
-            dateInput.min = today;
-            if (!dateInput.value || dateInput.value < today) {
-                dateInput.value = today;
-            }
-        }
-        dateInput?.addEventListener('change', () => {
-            const today = getLocalDateStr();
-            dateInput.min = today;
-            if (dateInput.value && dateInput.value < today) {
-                dateInput.value = today;
-                toast('Past dates are not available.');
-            }
-            renderAvailabilityPreview();
-        });
-
-        renderAvailabilityPreview();
-        return;
-    }
-
-    // LOGIN AND REGISTRATION
-
-    if (!user) {
-
-        let authContent = authMode === 'register'
-
-            ? tpl('tpl-render-1')
-
-            : tpl('tpl-render-2');
-
-        root.innerHTML = tpl('tpl-render-3', {
-        authContent: authContent
-    });
-
-        return;
-    }
-
-    // USER AND STAFF PORTAL
-
-    let pages = {
-        dashboard,
-        facilities: facilitiesPage,
-        bookings: bookingsPage,
-        equipment: equipmentPage,
-        loans: loansPage,
-        returns: returnsPage,
-        payments: paymentsPage,
-        faq: faqPage
+    link.onclick = event => {
+      event.preventDefault();
+      openAvailabilityPreview('all');
     };
 
-    let content = (pages[page] || dashboard)();
+  });
 
-    root.innerHTML = shell(content);
-    if (page === 'loans' || page === 'equipment') {
-    const returnDateInput = document.querySelector('form[onsubmit*="submitLoan"] input[type="date"]');
-    if (returnDateInput) {
-        const today = getLocalDateStr();
-        returnDateInput.min = today;
-        if (returnDateInput.value && returnDateInput.value < today) {
-            returnDateInput.value = today;
-        }
+  const section = id('availability-preview');
+
+  if (!section) return;
+
+  section.querySelectorAll('[data-filter]').forEach(button => {
+
+    button.onclick = () => {
+      availabilityFilter = button.dataset.filter;
+      renderAvailabilityPreview();
+    };
+
+  });
+
+  const date = id('previewDate');
+
+  date.value = previewDay;
+  date.onchange = renderAvailabilityPreview;
+
+  renderAvailabilityPreview();
+
+}
+
+// ======================================================
+// 8. REGISTER, LOGIN DAN LOGOUT
+// ======================================================
+
+function showAuth(mode) {
+  authMode = mode;
+  view = 'auth';
+  render();
+}
+
+function showHome() {
+  view = 'home';
+  pendingFacility = '';
+  render();
+}
+
+function logout() {
+  user = null;
+  page = 'dashboard';
+  showHome();
+}
+
+function bookFromPreview(i) {
+  pendingFacility = typeof i === 'number' ? facilities[i][0] : i;
+  showAuth('login');
+}
+
+function syncRegister() {
+  const umt = val('registerRole') === 'UMT User';
+  const guest = val('registerRole') === 'Guest';
+
+  function show(field, active) {
+    const input = id(field);
+    input.closest('.field').hidden = !active;
+    input.disabled = !active;
+
+    if (!active) input.value = '';
+  }
+
+  show('umtRole', umt);
+  show('umtId', umt);
+  show('guestCategory', guest);
+
+  const gov = guest &&
+    val('guestCategory') === 'Government Organisation';
+
+  const other = guest &&
+    val('guestCategory') === 'Private Organisation';
+
+  show('applicantType', other);
+
+  show(
+    'registerOrganisation',
+    gov || (other && val('applicantType') === 'Organisation')
+  );
+
+  show('registerPosition', gov);
+
+  id('registerOrganisation')
+    .closest('.field')
+    .classList.toggle('full', !gov);
+
+  id('orgLabel').textContent = gov
+    ? 'Government Agency / Department *'
+    : 'Organisation Name *';
+
+  id('umtIdLabel').textContent =
+    val('umtRole') === 'Student' ? 'Matric Number *' :
+    val('umtRole') === 'Staff' ? 'Staff ID *' :
+    'UMT ID *';
+
+  id('regNote').hidden = !guest;
+
+  id('regNote').textContent =
+    'Guest charges depend on the booking category. ' +
+    'Online payment is simulated after use or full equipment return.';
+}
+
+function registerAccount() {
+  const form = id('regForm');
+
+  syncRegister();
+
+  if (!form.reportValidity()) return;
+
+  const username = key(val('registerUsername'));
+  const name = val('registerName');
+  const password = id('registerPassword').value;
+  const role = val('registerRole');
+  const umtRole = val('umtRole');
+  const umtId = val('umtId').toUpperCase();
+  const guestCategory = val('guestCategory');
+  const organisation = val('registerOrganisation');
+  const position = val('registerPosition');
+
+  if (!name || !/^[a-z0-9._-]{4,20}$/.test(username)) {
+    return toast(
+      'Enter your name and a valid username ' +
+      '(4–20 letters, numbers, dots, _ or -).'
+    );
+  }
+
+  if (authUsers.some(a => key(a.username) === username)) {
+    return toast('Username already taken.');
+  }
+
+  if (password.length < 8 ||
+      password !== id('confirmPassword').value) {
+    return toast(
+      'Passwords must match and contain at least 8 characters.'
+    );
+  }
+
+    if (role === 'UMT User') {
+    if (umtRole === 'Student') {
+      if (!/^S[0-9]{5}$/.test(umtId)) {
+        return toast('Enter S followed by 5 digits, e.g. S12345.');
+      }
+    } else if (umtRole === 'Staff') {
+      if (!umtId) {
+        return toast('Please enter your staff ID.');
+      }
+    } else {
+      return toast('Please select a UMT role.');
     }
 
-    const lostSelect = document.querySelector('form[onsubmit*="submitReplacement"] select[name="returnId"]');
-    if (lostSelect && lostSelect.value) {
-    onLostEquipmentChange(lostSelect);
-}
-}
+    if (authUsers.some(a => key(a.umtId) === key(umtId))) {
+      return toast('UMT ID already registered.');
+    }
+
+  } else if (role === 'Guest') {
+
+  } else {
+    return toast('Select an account type.');
+  }
+
+  const account = {
+    name,
+    username,
+    password,
+    role,
+    umtRole,
+    umtId,
+    guestCategory,
+    applicantType: val('applicantType'),
+    organisation,
+    position,
+    email: val('registerEmail'),
+    phone: val('registerPhone'),
+    noShows: 0
+  };
+
+  if (!save('auth_users', [...authUsers, account])) return;
+
+  authUsers.push(account);
+  showAuth('login');
+  id('loginUsername').value = typedUsername;  toast('Account created. Please sign in.');
 }
 
-// ==========================================
-// START APPLICATION
-// ==========================================
+function login() {
+  const account = authUsers.find(a =>
+    key(a.username) === key(val('loginUsername')) &&
+    a.password === id('loginPassword').value
+  );
 
-try {
+  if (!account) {
+    const error = id('loginError');
+    error.style.display = 'block';
+    error.textContent = 'Incorrect username or password.';
+    return;
+  }
 
+  user = account;
+  view = 'portal';
+  page = 'dashboard';
+
+  if (pendingFacility && !staff()) {
+    return openBooking(pendingFacility);
+  }
+
+  pendingFacility = '';
+  render();
+}
+
+function openForgotPasswordModal() {
+  id('forgotModal').style.display = 'flex';
+  id('resetUsername').value = val('loginUsername');
+  id('resetError').style.display = 'none';
+}
+
+function closeForgotPasswordModal() {
+  id('forgotModal').style.display = 'none';
+}
+
+function submitForgotPassword() {
+  const account = authUsers.find(a =>
+    key(a.username) === key(val('resetUsername'))
+  );
+
+  const password = id('resetNewPassword').value;
+
+  if (!account || password.length < 8 ||
+      password !== id('resetConfirmPassword').value) {
+    id('resetError').textContent =
+      'Check username and both passwords (minimum 8 characters).';
+    id('resetError').style.display = 'block';
+    return;
+  }
+
+  account.password = password;
+  save('auth_users', authUsers);
+
+  id('resetNewPassword').value = '';
+  id('resetConfirmPassword').value = '';
+  closeForgotPasswordModal();
+  toast('Password updated.');
+}
+
+// ======================================================
+// 9. MENU DAN DASHBOARD
+// ======================================================
+
+function menus() {
+  const items = staff()
+    ? {
+        dashboard: 'Dashboard',
+        bookings: 'Booking Approvals',
+        facilities: 'Manage Facility',
+        equipment: 'Manage Equipment',
+        loans: 'Equipment Loan',
+        returns: 'Returning Equipment',
+        payments: 'Manage Payment'
+      }
+    : user?.role === 'Guest'
+      ? {
+          dashboard: 'Dashboard',
+          facilities: 'Facilities',
+          bookings: 'Facility Booking',
+          loans: 'Equipment Loan',
+          returns: 'Return Information',
+          payments: 'Payment Records'
+        }
+      : {
+          dashboard: 'Dashboard',
+          facilities: 'Facilities',
+          bookings: 'Facility Booking',
+          loans: 'Equipment Loan',
+          returns: 'Return Information'
+        };
+
+  return { ...items, faq: 'FAQ' };
+}
+
+function nav(p) {
+  if (!user ||
+      !Object.keys(menus()).includes(p) ||
+      (p === 'payments' &&
+       !staff() &&
+       user.role !== 'Guest')) {
+    return toast('Page unavailable.');
+  }
+
+  page = p;
+  render();
+}
+
+function shell(content) {
+  const buttons = join(Object.entries(menus()), ([p, label]) =>
+    tpl('shell-2', {
+      p,
+      label,
+      value1: p === page ? 'active' : ''
+    })
+  );
+
+  return tpl('shell-1', {
+    ...V(
+      staff() ? 'staff-portal' : 'user-portal',
+      esc(user.role.toUpperCase()),
+      buttons,
+      staff() ? 'STAFF MANAGEMENT PORTAL' : 'USER SELF-SERVICE PORTAL'
+    ),
+    name: esc(user.name),
+    content
+  });
+}
+
+const waiting = b => ['Pending', 'Under Review'].includes(b.status);
+
+function dashboard() {
+  const b = visible(bookings);
+  const pending = b.filter(waiting);
+  const count = stat('Facilities', facilities.length, '⌂', 'Facility types');
+
+  if (staff()) {
+    return T(
+      'dashboard-1',
+      head('Staff Operations Dashboard', 'Manage requests and inventory.'),
+      stat('Booking Requests', b.length, '▣'),
+      stat('Awaiting Review', pending.length, '◷'),
+      stat('Equipment Units', equipment.reduce((a, e) => a + Number(e.total), 0), '⚒'),
+      stat('Payment Records', payments.length, 'RM'),
+      table(
+        ['ID', 'Applicant', 'Facility', 'Date', 'Status'],
+        pending.map(x => tpl('dashboard-2', {
+          id: esc(bookingCode(x)),
+          name: esc(x.name),
+          facility: esc(x.facility),
+          date: esc(x.date),
+          value1: badge(x.status)
+        }))
+      ),
+      table(
+        ['Equipment', 'Total', 'Available', 'Storage', 'Condition'],
+        equipment.map(x => tpl('dashboard-3', {
+          name: esc(x.name),
+          total: x.total,
+          available: x.available,
+          location: esc(x.location),
+          value1: badge(x.condition)
+        }))
+      )
+    );
+  }
+
+  const guest = user.role === 'Guest';
+
+  return T(
+    guest ? 'dashboard-4' : 'dashboard-6',
+    head(guest ? 'Guest Service Portal' : 'My UMT Dashboard',
+      'Welcome, ' + esc(user.name)),
+    stat('My Bookings', b.length, '▣'),
+    stat('My Loan Requests', visible(loans).length, '⇄'),
+    guest ? stat('My Payments', visible(payments).length, 'RM') : count,
+    guest ? count : stat('Pending Requests', pending.length, '◷'),
+    table(
+      guest
+        ? ['Facility', 'Date', 'Status']
+        : ['Facility', 'Date', 'Time', 'Status'],
+      b.map(x => tpl(guest ? 'dashboard-5' : 'dashboard-7', {
+        facility: esc(x.facility),
+        date: esc(x.date),
+        ...V(guest ? badge(x.status) : esc(x.time), badge(x.status))
+      }))
+    )
+  );
+}
+
+// ======================================================
+// 10. MANAGE FACILITIES
+// ======================================================
+
+function facilitiesPage() {
+  if (staff()) {
+    return T(
+      'facilities-page-1',
+      head('Manage Facility', 'Update facility details and condition.',
+        tpl('facilities-page-2')),
+      table(
+        ['ID', 'Facility', 'Type', 'Location', 'Status', 'Condition', 'Action'],
+        facilities.map((f, i) => {
+          const condition = f[5] || 'Good';
+
+          return tpl('facilities-page-3', {
+            ...V(
+              pad(i + 1),
+              esc(f[0]),
+              esc(f[2]),
+              badge(f[3]),
+              esc(f[4] || 'UMT'),
+              esc(condition)
+            ),
+            i,
+            goodSelected: condition === 'Good' ? 'selected' : '',
+            damagedSelected: condition === 'Damaged' ? 'selected' : '',
+            maintenanceSelected: condition === 'Under Maintenance' ? 'selected' : ''
+          });
+        })
+      )
+    );
+  }
+
+  return T(
+  'facilities-page-4',
+  head('Sports Facilities', 'Choose a facility to book.',
+    tpl('facilities-page-5')),
+  join(facilities, (f, i) => T(
+    'facilities-page-6',
+    thumbnail(f),
+    esc(f[0]),
+    esc([f[2], f[4] || 'UMT', f[5] || 'Good'].join(' | ')),
+    badge(f[3]),
+    i,
+    good(f) ? '' : 'disabled'
+  ))
+);
+}
+
+function addFacility() {
+  if (!staff()) return;
+
+  const name = val('facilityName');
+  const type = val('facilityType');
+  const location = val('facilityLocation');
+  const condition = val('facilityCondition') || 'Good';
+
+  if (!name || !type || !location || findCourt(name)) {
+    return toast('Missing details or duplicate facility.');
+  }
+
+  facilities.push([
+    name, '🏟️', type,
+    condition === 'Good' ? 'Available' : 'Unavailable',
+    location, condition
+  ]);
+
+  update('facilities');
+}
+
+function editFacilityCondition(i, condition) {
+  if (!staff() || !facilities[i] ||
+      !['Good', 'Damaged', 'Under Maintenance'].includes(condition)) {
+    return;
+  }
+
+  facilities[i][5] = condition;
+  facilities[i][3] = condition === 'Good' ? 'Available' : 'Unavailable';
+  update('facilities');
+}
+
+// ======================================================
+// 11. FACILITY BOOKING
+// ======================================================
+
+function bookingForm(preferred = '') {
+  const umt = user.role === 'UMT User';
+
+  return tpl('booking-form-1', {
+    name: esc(user.name),
+
+    govSelected: user.guestCategory === 'Government Organisation'
+      ? 'selected' : '',
+
+    privateSelected: user.guestCategory === 'Private Organisation'
+      ? 'selected' : '',
+
+    categoryDisplay: umt ? 'none' : 'block',
+    categoryDisabled: umt ? 'disabled' : '',
+    umtDisabled: umt ? '' : 'disabled',
+
+    value1: join(facilities, f =>
+      T(
+        'booking-form-2',
+        preferred === f[0] ? 'selected' : '',
+        esc(f[0])
+      )
+    )
+  });
+}
+
+function openBooking(f = '') {
+  if (!user || staff()) return;
+
+  if (typeof f === 'number' || (/^\d+$/.test(f) && !findCourt(f))) {
+    f = facilities[Number(f)]?.[0] || '';
+  }
+
+  pendingFacility = f;
+  nav('bookings');
+}
+
+function syncBookingTimeLimits(form) {
+  const { date, start, end, facility } = form.elements;
+  const previousStart = start.value;
+  const previousEnd = end.value;
+
+  date.min = today();
+
+  if (date.value && date.value < today()) {
+    date.value = '';
+  }
+
+  const day = date.value || today();
+  const name = facility.value;
+  const limit = user.role === 'UMT User' ? 2 : 6;
+
+  const starts = hours.slice(0, -1).filter((time, i) =>
+    good(findCourt(name)) && free(name, day, time, hours[i + 1])
+  );
+
+  const options = times => join(times, t => '<option>' + t + '</option>');
+
+  start.innerHTML = '<option value="">Select start time</option>' +
+    options(starts);
+
+  if (starts.includes(previousStart)) start.value = previousStart;
+
+  const ends = hours.filter(time =>
+    start.value &&
+    time > start.value &&
+    parseInt(time, 10) - parseInt(start.value, 10) <= limit &&
+    free(name, day, start.value, time)
+  );
+
+  end.innerHTML = '<option value="">Select end time</option>' +
+    options(ends);
+
+  if (ends.includes(previousEnd)) end.value = previousEnd;
+
+  const hint = id('bookingTimeHint');
+
+  if (hint) {
+    hint.style.display = 'block';
+    hint.textContent = starts.length
+      ? `Hourly slots. Maximum ${limit} hours per booking.`
+      : 'No available slots. Choose another date or facility.';
+  }
+}
+
+function submitBooking(event) {
+  const d = data(event);
+
+  if (!user || staff()) return;
+
+  if (user.blacklistUntil && new Date(user.blacklistUntil) > new Date()) {
+    return toast('Account temporarily suspended.');
+  }
+
+  if (user.role === 'UMT User') {
+  d.type = 'UMT User';
+} else if (user.role === 'Guest' && !d.type) {
+  return toast('Please select your guest category.');
+}
+
+if (!d.type || !d.date || !good(findCourt(d.facility))) {
+  return toast('Check facility, date and category.');
+}
+
+  if (!hours.includes(d.start) ||
+      !hours.includes(d.end) ||
+      d.start >= d.end ||
+      !free(d.facility, d.date, d.start, d.end)) {
+    return toast('Please choose an available time.');
+  }
+
+  const limit = user.role === 'UMT User' ? 2 : 6;
+
+  if (parseInt(d.end, 10) - parseInt(d.start, 10) > limit) {
+    return toast('Maximum ' + limit + ' hours.');
+  }
+
+  const bookingId = nextBookingId();
+
+if (!bookingId) {
+  return toast('No four-digit booking IDs available.');
+}
+
+bookings.unshift({
+  ...d,
+  id: bookingId,
+  username: user.username,
+  time: d.start + ' - ' + d.end,
+  status: 'Pending'
+});
+
+  pendingFacility = '';
+  update('bookings');
+  toast('Booking request submitted.');
+}
+
+function bookingsPage() {
+  const list = visible(bookings);
+
+  if (staff()) {
+    return T(
+      'bookings-page-4',
+      head('Booking Approvals'),
+      table(
+        ['ID', 'Applicant', 'Facility', 'Date', 'Time', 'Status', 'Action'],
+        list.map(x => {
+          const i = bookings.indexOf(x);
+
+          const action = waiting(x)
+  ? T('bookings-page-3', i, i)
+  : x.status === 'Approved' && x.date < today()
+    ? T('bookings-page-7', i, i)
+    : x.status === 'Approved' && x.date === today()
+      ? T('bookings-page-8', i)
+      : x.status === 'Completed'
+        ? 'Completed'
+        : '—';
+
+          return tpl('bookings-page-1', {
+    id: esc(bookingCode(x)),
+    name: esc(x.name),
+    facility: esc(x.facility),
+    date: esc(x.date),
+    ...V(esc(x.time), badge(x.status), T('bookings-page-2', action))
+        });
+        })
+      )
+    );
+  }
+
+  return T(
+    'bookings-page-5',
+    head('Facility Booking', 'Submit and track booking requests.'),
+    bookingForm(pendingFacility),
+    table(
+      ['ID', 'Facility', 'Date', 'Status', 'Action'],
+      list.map(x => tpl('bookings-page-6', {
+      id: esc(bookingCode(x)),
+      facility: esc(x.facility),
+      date: esc(x.date),
+      value1: badge(x.status),
+        value2: ['Pending', 'Approved'].includes(x.status)
+          ? `<button class="btn danger"
+              onclick="cancelBooking(${bookings.indexOf(x)})">
+              Cancel Booking
+            </button>`
+          : '—'
+      }))
+    )
+  );
+}
+
+function setBooking(i, status) {
+  const b = bookings[i];
+
+  if (!staff() || !b || !waiting(b) ||
+      !['Approved', 'Rejected'].includes(status)) return;
+
+  if (status === 'Approved') {
+    const [start, end] = String(b.time).split(/\s*-\s*/);
+
+    if (!good(findCourt(b.facility)) || !start || !end ||
+        clash(b.facility, b.date, start, end, b)) {      return toast('Unavailable or overlapping booking.');
+    }
+  }
+
+  b.status = status;
+
+if (status === 'Approved') {
+  b.approvedAt = today();
+}
+
+update('bookings');
+}
+
+function cancelBooking(i) {
+  const b = bookings[i];
+
+  if (!user || !b || !mine(b) ||
+      !['Pending', 'Approved'].includes(b.status)) return;
+
+  if (Date.parse(b.date) - Date.parse(today()) < 7 * 86400000) {
+    return toast('Cancel at least 7 days in advance.');
+  }
+
+  if (confirm('Cancel this booking?')) {
+    b.status = 'Cancelled';
+    update('bookings');
+  }
+}
+
+function markNoShow(i) {
+  const b = bookings[i];
+
+  if (!staff() || !b || b.status !== 'Approved' || b.date >= today()) {
+    return;
+  }
+
+  const account = authUsers.find(a =>
+    b.username ? a.username === b.username : a.name === b.name
+  );
+
+  if (!account) return toast('Account not found.');
+
+  b.status = 'No-show';
+  account.noShows = (account.noShows || 0) + 1;
+
+  if (account.noShows >= 3) {
+    account.blacklistUntil = new Date(Date.now() + 7 * 86400000).toISOString();
+    account.noShows = 0;
+  }
+
+  update('bookings', 'auth_users');
+}
+
+function markBookingCompleted(i) {
+  const booking = bookings[i];
+
+  if (!staff() ||
+      !booking ||
+      booking.status !== 'Approved' ||
+      booking.date > today()) {
+    return toast('Booking cannot be completed yet.');
+  }
+
+  booking.status = 'Completed';
+  booking.completedAt = today();
+
+  createFacilityInvoice(booking);
+
+  update('bookings', 'payments');
+
+  toast(
+    booking.type === 'UMT User'
+      ? 'Booking completed. No payment required.'
+      : 'Booking completed. Guest invoice generated.'
+  );
+}
+
+// ======================================================
+// 12. EQUIPMENT
+// ======================================================
+
+const itemFor = name => equipment.find(x => key(x.name) === key(name));
+
+function equipmentPage() {
+  const isStaff = staff();
+  const sum = field => equipment.reduce((n, x) => n + Number(x[field]), 0);
+
+  return T(
+    'equipment-page-3',
+    head('Equipment Inventory', 'Check stock and storage.',
+      isStaff ? tpl('equipment-page-4') : ''),
+    stat('Equipment Types', equipment.length, '⚒'),
+    stat('Total Units', sum('total'), '▤'),
+    stat('Available Units', sum('available'), '✓'),
+    stat('Storage Areas', new Set(equipment.map(x => x.location)).size, '⌂'),
+    table(
+      ['ID', 'Equipment', 'Category', 'Total', 'Available', 'Location',
+        'Condition', ...(isStaff ? ['Action'] : [])],
+      equipment.map((x, i) => tpl('equipment-page-1', {
+        id: esc(x.id),
+        name: esc(x.name),
+        category: esc(x.category),
+        total: x.total,
+        available: x.available,
+        location: esc(x.location),
+        value1: badge(x.condition || 'Good'),
+        value2: isStaff ? tpl('equipment-page-2', { i }) : ''
+      }))
+    )
+  );
+}
+
+function addEquipment() {
+  if (!staff()) return;
+
+  const name = prompt('Equipment name:')?.trim();
+
+  if (!name || itemFor(name)) {
+    return toast('Enter a unique equipment name.');
+  }
+
+  const total = Number(prompt('Total stock:', '10'));
+  const location = prompt('Location:', 'Store 1');
+  const brand = prompt('Brand:');
+  const price = Number(prompt('Price (RM):'));
+  const specs = prompt('Specifications:');
+
+  if (!Number.isInteger(total) || total < 0 || !location ||
+      !brand || !specs || !Number.isFinite(price) || price <= 0) {
+    return toast('Invalid equipment data.');
+  }
+
+  equipment.push({
+    id: uid('EQ'),
+    name,
+    category: 'Sports equipment',
+    brand,
+    price,
+    specs,
+    total,
+    available: total,
+    location,
+    condition: 'Good'
+  });
+
+  update('equipment');
+}
+
+function editAvailable(i) {
+  const item = equipment[i];
+  if (!staff() || !item) return;
+
+  const borrowed = loans
+    .filter(loan =>
+      loan.status === 'Approved' && itemFor(loan.item) === item
+    )
+    .reduce((sum, loan) => sum + remaining(loan), 0);
+
+  const max = Number(item.total) - borrowed;
+
+  if (!Number.isSafeInteger(max) || max < 0) {
+    return toast('Check total stock and active loans first.');
+  }
+
+  const box = document.createElement('dialog');
+  box.id = 'stockBox';
+  box.setAttribute('aria-labelledby', 'availableTitle');
+
+  box.innerHTML = `
+    <form novalidate>
+      <header>
+        <div>
+          <h2 id="availableTitle">Edit Available Stock</h2>
+          <div class="stock-item">
+            ${esc(item.name)} · ${esc(item.location)}
+          </div>
+        </div>
+        <strong class="stock-id">${esc(item.id)}</strong>
+      </header>
+
+      <div>
+        <label for="availableQty">Available units</label>
+        <input id="availableQty" type="text" inputmode="numeric"
+          value="${esc(item.available)}" autocomplete="off"
+          style="display:block;width:100%;margin:8px 0;font-size:16px"
+          aria-describedby="availableHint availableError">
+
+        <div class="stock-item" id="availableHint">
+          Enter 0 to ${max}. Total stock stays at ${esc(item.total)}.
+        </div>
+        <p class="stock-error" id="availableError" role="alert"></p>
+      </div>
+
+      <footer>
+        <button type="button" class="btn secondary">Cancel</button>
+        <button type="submit" class="btn">Save Changes</button>
+      </footer>
+    </form>
+  `;
+
+  document.body.append(box);
+
+  const input = box.querySelector('#availableQty');
+  const error = box.querySelector('#availableError');
+
+  box.querySelector('[type="button"]').onclick = () => box.close();
+  box.onclose = () => box.remove();
+  input.oninput = () => { error.textContent = ''; };
+
+  box.querySelector('form').onsubmit = event => {
+    event.preventDefault();
+    if (!staff() || equipment[i] !== item) return;
+
+    const raw = input.value.trim();
+    const n = Number(raw);
+
+    if (!/^\d+$/.test(raw) || !Number.isSafeInteger(n) || n > max) {
+      error.textContent = `Enter a whole number from 0 to ${max}.`;
+      input.focus();
+      return;
+    }
+
+    const previous = item.available;
+    item.available = n;
+
+    if (!save('equipment', equipment)) {
+      item.available = previous;
+      error.textContent = 'Could not save. Check browser storage.';
+      return;
+    }
+
+    box.close();
     render();
+  };
 
-} catch (error) {
-
-    console.error(error);
-
-    document.getElementById('root').innerHTML = tpl('tpl-app-1');
-
-    document.querySelector('#root pre').textContent =
-        error && error.stack ? error.stack : String(error);
+  box.showModal();
+  input.select();
 }
+
+function editStock(i) {
+  const item = equipment[i];
+  if (!staff() || !item) return;
+
+  const borrowed = loans
+    .filter(l => l.status === 'Approved' && itemFor(l.item) === item)
+    .reduce((sum, l) => sum + remaining(l), 0);
+
+  const box = document.createElement('dialog');
+  box.id = 'stockBox';
+  box.setAttribute('aria-labelledby', 'eqEditTitle');
+
+  box.innerHTML = `
+    <form>
+      <header>
+        <div>
+          <h2 id="eqEditTitle">Edit Equipment</h2>
+          <div class="stock-item">${esc(item.name)}</div>
+        </div>
+        <strong class="stock-id">${esc(item.id)}</strong>
+      </header>
+
+      <div class="form-grid">
+        <div class="field">
+          <label for="eqCategory">Category</label>
+          <input id="eqCategory" name="category" readonly
+            value="${esc(item.category)}">
+        </div>
+
+        <div class="field">
+          <label for="eqLocation">Location</label>
+          <input id="eqLocation" name="location" required
+            value="${esc(item.location)}">
+        </div>
+
+        <div class="field">
+          <label for="eqTotal">Total units</label>
+          <input id="eqTotal" name="total" type="number"
+            min="${borrowed}" step="1" required
+            value="${esc(item.total)}">
+        </div>
+
+        <div class="field">
+          <label for="eqAvailable">Available units</label>
+          <input id="eqAvailable" name="available" type="number"
+            min="0" step="1" required value="${esc(item.available)}">
+        </div>
+
+        <div class="field full">
+          <label for="eqCondition">Condition</label>
+          <select id="eqCondition" name="condition" required>
+          <option value="" disabled>Select condition</option>
+          <option value="Good">Good</option>
+          <option value="Maintenance">Under Maintenance</option>
+          <option value="Damaged">Damaged</option>
+    </select>
+          <small id="eqHint" class="stock-item"></small>
+        </div>
+      </div>
+
+      <p class="stock-error" role="alert"></p>
+
+      <footer>
+        <button type="button" class="btn secondary">Cancel</button>
+        <button type="submit" class="btn">Save Changes</button>
+      </footer>
+    </form>
+  `;
+
+  document.body.append(box);
+
+  const form = box.querySelector('form');
+  const f = form.elements;
+  const error = box.querySelector('.stock-error');
+  const hint = box.querySelector('#eqHint');
+
+  f.condition.value = item.condition || 'Good';
+
+if (!f.condition.value) {
+  f.condition.value = '';
+}
+
+  let previousAvailable = f.available.value;
+
+  function syncCondition() {
+    const blocked = ['Maintenance', 'Damaged'].includes(f.condition.value);
+
+    if (blocked && !f.available.readOnly) {
+      previousAvailable = f.available.value;
+      f.available.value = '0';
+    } else if (!blocked && f.available.readOnly) {
+      f.available.value = previousAvailable;
+    }
+
+    f.available.readOnly = blocked;
+    error.textContent = '';
+
+    hint.textContent = blocked
+        ? 'No units can be borrowed in this condition.'
+        : `${borrowed} units currently on loan.`;
+  }
+
+  f.condition.onchange = syncCondition;
+  form.oninput = () => { error.textContent = ''; };
+  box.querySelector('[type="button"]').onclick = () => box.close();
+  box.onclose = () => box.remove();
+
+  form.onsubmit = event => {
+    event.preventDefault();
+    if (!staff() || equipment[i] !== item) return;
+
+    const category = item.category;
+    const location = f.location.value.trim();
+    const total = f.total.valueAsNumber;
+    const available = f.available.valueAsNumber;
+    const condition = f.condition.value;
+
+    if (!category || !location) {
+      error.textContent = 'Enter a category and location.';
+      return;
+    }
+
+    if (!Number.isSafeInteger(total) || total < borrowed) {
+      error.textContent = `Total must be at least ${borrowed}.`;
+      return;
+    }
+
+    const max = total - borrowed;
+
+    if (!Number.isSafeInteger(available) ||
+        available < 0 || available > max) {
+      error.textContent =
+        `Available must be between 0 and ${max}. ` +
+        `${borrowed} units are on loan.`;
+      return;
+    }
+
+    const changed = {
+      ...item, category, location, total, available, condition
+    };
+
+    const next = equipment.slice();
+    next[i] = changed;
+
+    if (!save('equipment', next)) {
+      error.textContent = 'Could not save. Check browser storage.';
+      return;
+    }
+
+    Object.assign(item, changed);
+    box.close();
+    render();
+    toast('Equipment updated.');
+  };
+
+  syncCondition();
+  box.showModal();
+}
+
+// ======================================================
+// 13. EQUIPMENT LOAN
+// ======================================================
+
+function loansPage() {
+  return T(
+    'loans-page-1',
+    head(staff() ? 'Manage Equipment Loans' : 'Equipment Loan',
+      'Request and monitor equipment loans.'),
+    staff() ? '' : tpl('loans-page-2', {
+      name: esc(user.name),
+      minDate: today(),
+      value1: join(equipment, item =>
+        tpl('loans-page-3', { name: esc(item.name) })
+      )
+    }),
+    table(
+      ['Loan ID', 'Applicant', 'Equipment', 'Quantity', 'Due', 'Status', 'Action'],
+      visible(loans).map(loan => {
+        const i = loans.indexOf(loan);
+
+        return tpl('loans-page-4', {
+          id: esc(loan.id),
+          name: esc(loan.name),
+          item: esc(loan.item),
+          qty: loan.qty,
+          due: esc(loan.due),
+          value1: badge(loan.status),
+          value2: staff() && loan.status === 'Pending'
+            ? T('loans-page-5', i, i)
+            : '—'
+        });
+      })
+    )
+  );
+}
+
+function submitLoan(event) {
+  const d = data(event);
+  const qty = Number(d.qty);
+  const item = itemFor(d.item);
+
+  if (!user || staff() || !item ||
+      !Number.isInteger(qty) ||
+      qty < 1 ||
+      qty > item.available ||
+      !d.due ||
+      d.due < today()) {
+    return toast('Check quantity, stock and due date.');
+  }
+
+  loans.unshift({
+    ...d,
+    id: uid('LN'),
+    username: user.username,
+    userType: user.role,
+    qty,
+    returnedQty: 0,
+    issuedDate: '',
+    status: 'Pending'
+  });
+
+  update('loans');
+
+  toast('Loan request submitted.');
+}
+
+function approveLoan(i) {
+  const loan = loans[i];
+
+  if (!staff() || loan?.status !== 'Pending') return;
+
+  const item = itemFor(loan.item);
+
+  if (!item || loan.qty > item.available || loan.qty <= 0) {
+    return toast('Insufficient stock.');
+  }
+
+  item.available -= loan.qty;
+
+  loan.status = 'Approved';
+  loan.issuedDate = today();
+
+  update('loans', 'equipment');
+}
+
+// ======================================================
+// 14. RETURN DAN REPLACEMENT
+// ======================================================
+
+const remaining = loan => loan.qty - (loan.returnedQty || 0);
+
+const needsReplacement = record =>
+  record.condition === 'Lost' &&
+  !replacements.some(x => x.returnId === record.id);
+
+function returnsPage() {
+  if (!staff()) {
+    return T(
+      'returns-page-1',
+      head('Return Information', 'Return borrowed items to Sport Centre staff.'),
+      table(
+        ['Loan ID', 'Equipment', 'Quantity', 'Due', 'Status'],
+        visible(loans).map(loan => tpl('returns-page-2', {
+          id: esc(loan.id),
+          item: esc(loan.item),
+          qty: loan.qty,
+          due: esc(loan.due),
+          value1: badge(loan.status)
+        }))
+      )
+    );
+  }
+
+  const lost = returns.filter(needsReplacement);
+
+  return T(
+    'returns-page-3',
+    head('Returning Equipment', 'Record returns and inspect equipment.'),
+    join(
+      loans.filter(loan => loan.status === 'Approved' && remaining(loan) > 0),
+      loan => tpl('returns-page-4', {
+        id: esc(loan.id),
+        name: esc(loan.name),
+        item: esc(loan.item),
+        remaining: remaining(loan)
+      })
+    ),
+    table(
+      ['ID', 'Borrower', 'Equipment', 'Quantity', 'Condition', 'Notes', 'Action'],
+      returns.map(r => tpl('returns-page-5', {
+        id: esc(r.id),
+        name: esc(r.name),
+        item: esc(r.item),
+        qty: r.qty,
+        value1: badge(r.condition),
+        value2: esc(r.notes || '—'),
+        value3: needsReplacement(r)
+          ? 'Replacement required'
+          : r.condition === 'Lost'
+            ? 'Replacement received'
+            : r.condition === 'Damaged'
+              ? 'Disposal pending'
+              : 'Inventory updated'
+      }))
+    ),
+    lost.length
+      ? T('returns-page-6', join(lost, r =>
+          `<option value="${esc(r.id)}">
+            ${esc(r.id)} | ${esc(r.item)} | ${r.qty}
+          </option>`
+        ))
+      : ''
+  );
+}
+
+function submitReturn(event) {
+  const d = data(event);
+  const loan = loans.find(x => x.id === d.loanId);
+  const qty = Number(d.qty);
+
+  if (!staff() || loan?.status !== 'Approved' ||
+      !Number.isInteger(qty) || qty < 1 || qty > remaining(loan) ||
+      !['Good', 'Damaged', 'Lost'].includes(d.condition)) {
+    return toast('Check return details.');
+  }
+
+  const item = itemFor(loan.item);
+  if (!item) return toast('Equipment not found.');
+
+  returns.unshift({
+     ...d,
+    originalSpec: d.condition === 'Lost' ? replacementDetails({ item: loan.item, qty }) : null,
+    id: uid('RT'),
+    id: uid('RT'),
+    name: loan.name,
+    item: loan.item,
+    qty,
+    inventoryAdjusted: true
+  });
+
+  loan.returnedQty = Number(loan.returnedQty || 0) + qty;
+
+  if (d.condition === 'Good' &&
+    !['Maintenance', 'Damaged'].includes(item.condition)) {
+  item.available += qty;
+}
+
+if (d.condition === 'Lost') {
+  item.total -= qty;
+}
+
+if (remaining(loan) === 0) {
+  loan.returnedAt = today();
+  loan.status = 'Returned';
+}
+
+update('loans', 'returns', 'equipment');
+
+}
+
+function replacementDetails(record) {
+  const item = itemFor(record.item);
+
+  if (item) {
+    return {
+      name: item.name,
+      category: item.category,
+      brand: item.brand,
+      qty: record.qty,
+      specs: item.specs || item.specifications || ''
+    };
+  }
+}
+
+function replacementCase(id) {
+  const r = returns.find(x => x.id === id && needsReplacement(x));
+  if (!staff() || !r) return null;
+
+  const item = itemFor(r.item);
+  const spec = r.originalSpec || replacementDetails(r);
+  const qty = Number(r.qty);
+
+  if (!item || !spec || !Number.isSafeInteger(qty) || qty < 1 ||
+      ![spec.name, spec.category, spec.brand, spec.specs].every(key)) {
+    return null;
+  }
+
+  const details = { ...spec, qty };
+  return { r, item, details, stamp: JSON.stringify([id, item.id, details]) };
+}
+
+function onLostEquipmentChange(select) {
+  const form = select.form;
+  const panel = form.querySelector('#originalSpec');
+  const error = form.querySelector('#replacementError');
+  const check = form.elements.verified;
+  const entry = replacementCase(select.value);
+
+  check.checked = false;
+  check.disabled = !entry;
+  form.querySelector('.btn').disabled = true;
+  form.checkedSpec = entry?.stamp;
+  panel.hidden = !entry;
+  error.hidden = !select.value || !!entry;
+  error.textContent = error.hidden ? '' :
+    'Record unavailable or incomplete. Check the original equipment details.';
+
+  panel.querySelectorAll('[data-spec]').forEach(el => {
+    el.textContent = entry?.details[el.dataset.spec] ?? '';
+  });
+}
+
+function submitReplacement(event) {
+  const d = data(event);
+  const form = event.target;
+  const entry = replacementCase(d.returnId);
+
+  if (!entry || entry.stamp !== form.checkedSpec) {
+    onLostEquipmentChange(form.elements.returnId);
+    return toast('Check the selected record again.');
+  }
+
+  if (d.verified !== 'yes') {
+    return toast('Verify the replacement first.');
+  }
+
+  const { r, item, details } = entry;
+  item.total += details.qty;
+
+  if (!['Maintenance', 'Damaged'].includes(item.condition)) {
+    item.available += details.qty;
+  }
+
+  replacements.unshift({
+    ...details,
+    id: uid('RP'),
+    returnId: r.id,
+    borrower: r.name,
+    item: r.item,
+    verifiedBy: user.username || user.name,
+    verifiedAt: new Date().toISOString(),
+    status: 'Verified'
+  });
+
+  update('equipment', 'replacements');
+  toast('Replacement verified and stock updated.');
+}
+
+// ======================================================
+// 15. PAYMENT RECORDS AND SIMULATED ONLINE PAYMENT
+// ======================================================
+
+function paymentsPage() {
+
+  if (!staff() && user?.role !== 'Guest') {
+    return T(
+      'payments-page-4',
+      head('Payment Records'),
+      '',
+      '',
+      '<div class="notice">Equipment loans are free for everyone. UMT staff and students are also exempt from facility rental charges. No payment record is required.</div>'
+    );
+  }
+
+  const rates = T(
+    'payments-page-1',
+    table(
+      [
+        'Facility Category',
+        'Non-Government / Private',
+        'Government'
+      ],
+      [
+        ['Indoor Badminton (5 Courts)', 'RM100/hour', 'RM80/hour'],
+        ['Indoor Netball, Futsal, Volleyball', 'RM100/hour', 'RM80/hour'],
+        ['Indoor Ping Pong and Squash', 'RM20/hour', 'RM15/hour'],
+        ['Outdoor Courts and Lawn Bowls', 'RM20/hour', 'RM15/hour'],
+        ['Football Field (3-hour session)', 'RM300', 'RM250'],
+        ['Athletics Track (3-hour session)', 'RM250', 'RM200'],
+        ['Swimming Pool (2-hour session)', 'RM6/person', 'RM5/person']
+      ].map(([name, privateRate, governmentRate]) =>
+        T(
+          'payments-page-2',
+          name,
+          privateRate,
+          governmentRate
+        )
+      )
+    )
+  );
+
+const list = visible(payments).filter(p =>
+  p.sourceType !== 'Equipment Rental' || p.status === 'Paid'
+);
+
+  return tpl('payments-page-4', {
+    staffForm: '',
+
+    ...V(
+      head(
+        staff()
+          ? 'Manage Payment Records'
+          : 'My Payment Records'
+      ),
+
+      user.role === 'Guest' ? rates : '',
+
+      staff()
+        ? 'All Guest Rental Payments'
+        : 'My Rental Payments',
+
+      table(
+        [
+          'Payment ID',
+          'Applicant',
+          'Rental Details',
+          'Amount (RM)',
+          'Date',
+          'Status',
+          'Action'
+        ],
+
+        list.map(p => {
+          const i = payments.indexOf(p);
+
+          const action =
+            p.status === 'Awaiting Rate' && staff()
+              ? T('payments-page-6', i)
+
+              : p.status === 'Pending' && !staff()
+                ? T('payments-page-7', i)
+
+                : p.status === 'Paid'
+                  ? T('payments-page-8', i)
+
+                  : '—';
+
+          return tpl('payments-page-5', {
+            id: esc(p.id),
+            name: esc(p.name),
+            purpose: esc(p.purpose),
+
+            value1: p.amount == null
+              ? 'Awaiting rate confirmation'
+              : 'RM ' + Number(p.amount).toFixed(2),
+
+            date: esc(p.date),
+            value2: badge(p.status),
+            value3: action
+          });
+        })
+      )
+    )
+  });
+}
+
+
+// STAFF SETS THE APPROVED RENTAL AMOUNT
+
+function setInvoiceAmount(i) {
+  const payment = payments[i];
+
+  if (!staff() ||
+      !payment ||
+      payment.status !== 'Awaiting Rate') {
+    return;
+  }
+
+  const input = prompt(
+    'Enter the UMT-approved rental amount (RM):'
+  );
+
+  if (input === null) return;
+
+  const amount = Number(input);
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    return toast('Enter a valid amount.');
+  }
+
+  payment.amount = Number(amount.toFixed(2));
+  payment.status = 'Pending';
+
+  update('payments');
+
+  toast('Rental amount saved. Guest can now pay.');
+}
+
+
+// SIMULATED ONLINE PAYMENT
+
+function payNow(i) {
+  const payment = payments[i];
+
+  if (!user ||
+      user.role !== 'Guest' ||
+      !payment ||
+      !mine(payment) ||
+      payment.status !== 'Pending' ||
+      !Number.isFinite(Number(payment.amount)) ||
+      Number(payment.amount) <= 0) {
+    return toast('This payment is not available.');
+  }
+
+  if (id('paymentBox')) return;
+
+  const amount = Number(payment.amount);
+  const box = document.createElement('dialog');
+
+  box.id = 'paymentBox';
+  box.setAttribute('aria-labelledby', 'paymentTitle');
+  box.setAttribute('aria-describedby', 'paymentNote');
+
+  box.innerHTML = `
+    <div class="pay-content">
+      <h2 id="paymentTitle">Confirm Payment</h2>
+      <p class="pay-details">${esc(payment.purpose)}</p>
+
+      <div class="pay-amount">
+        <span>Amount to pay</span>
+        <strong>RM ${amount.toFixed(2)}</strong>
+      </div>
+
+      <div class="pay-method">
+        <span>Payment method</span>
+        <strong>FPX Online Banking (Demo)</strong>
+      </div>
+
+      <p id="paymentNote">
+        This is a simulated payment. No real money will be deducted.
+      </p>
+
+      <p class="pay-error" role="alert"></p>
+
+      <div class="pay-actions">
+        <button type="button" class="btn secondary" id="cancelPay">
+          Cancel
+        </button>
+        <button type="button" class="btn" id="confirmPay">
+          Confirm Payment
+        </button>
+      </div>
+    </div>
+  `;
+
+  document.body.append(box);
+
+  const cancel = box.querySelector('#cancelPay');
+  const confirmBtn = box.querySelector('#confirmPay');
+  const error = box.querySelector('.pay-error');
+
+  cancel.onclick = () => box.close();
+  box.onclose = () => box.remove();
+
+  confirmBtn.onclick = () => {
+    if (user?.role !== 'Guest' ||
+        payments[i] !== payment ||
+        !mine(payment) ||
+        payment.status !== 'Pending' ||
+        Number(payment.amount) !== amount) {
+      box.close();
+      return toast('Payment details changed. Please check again.');
+    }
+
+    confirmBtn.disabled = true;
+
+    const paid = {
+      ...payment,
+      status: 'Paid',
+      method: 'FPX Online Banking (Demo)',
+      paidAt: today(),
+      receiptNo: uid('RCT')
+    };
+
+    const next = payments.slice();
+    next[i] = paid;
+
+    if (!save('payments', next)) {
+      error.textContent = 'Could not save payment. Please try again.';
+      confirmBtn.disabled = false;
+      return;
+    }
+
+    payments[i] = paid;
+    box.close();
+    render();
+    toast('Simulated payment successful.');
+    viewReceipt(i);
+  };
+
+  box.showModal();
+}
+
+
+// DIGITAL RECEIPT
+
+function viewReceipt(i) {
+  const p = payments[i];
+
+  if (!p ||
+      p.status !== 'Paid' ||
+      (!staff() && !mine(p))) {
+    return;
+  }
+
+  const w = window.open('', '_blank');
+
+  const receiptHtml = `
+    <!doctype html>
+    <html>
+    <head>
+      <title>UMT Digital Receipt</title>
+
+      <style>
+        body {
+          font-family: Arial, sans-serif;
+          max-width: 680px;
+          margin: 40px auto;
+          padding: 24px;
+          color: #18324b;
+        }
+
+        .receipt {
+          border: 1px solid #d8e0e8;
+          border-radius: 12px;
+          padding: 28px;
+        }
+
+        h2, p {
+          text-align: center;
+        }
+
+        .row {
+          display: flex;
+          justify-content: space-between;
+          gap: 20px;
+          padding: 10px 0;
+          border-bottom: 1px solid #edf1f5;
+        }
+
+        .total {
+          font-size: 22px;
+          font-weight: bold;
+        }
+
+        .note {
+          background: #fff7df;
+          padding: 12px;
+          margin-top: 20px;
+          font-size: 13px;
+        }
+
+        button {
+          margin-top: 20px;
+          padding: 10px 18px;
+          background: #147d91;
+          color: white;
+          border: 0;
+          cursor: pointer;
+        }
+
+        @media print {
+          button {
+            display: none;
+          }
+        }
+      </style>
+    </head>
+
+    <body>
+      <div class="receipt">
+
+        <h2>UNIVERSITI MALAYSIA TERENGGANU</h2>
+
+        <p>SPORT CENTRE MANAGEMENT SYSTEM</p>
+
+        <p>DIGITAL PAYMENT RECEIPT</p>
+
+        <hr>
+
+        <div class="row">
+          <span>Receipt No.</span>
+          <strong>${esc(p.receiptNo || p.id)}</strong>
+        </div>
+
+        <div class="row">
+          <span>Payment ID</span>
+          <strong>${esc(p.id)}</strong>
+        </div>
+
+        <div class="row">
+          <span>Applicant</span>
+          <strong>${esc(p.name)}</strong>
+        </div>
+
+        <div class="row">
+          <span>Description</span>
+          <strong>${esc(p.purpose)}</strong>
+        </div>
+
+        <div class="row">
+          <span>Payment Method</span>
+          <strong>${esc(p.method)}</strong>
+        </div>
+
+        <div class="row">
+          <span>Payment Date</span>
+          <strong>${esc(p.paidAt)}</strong>
+        </div>
+
+        <div class="row total">
+          <span>Amount Paid</span>
+          <strong>RM ${Number(p.amount).toFixed(2)}</strong>
+        </div>
+
+        <div class="row">
+          <span>Status</span>
+          <strong>PAID</strong>
+        </div>
+
+        <div class="note">
+          This is a simulated receipt for assignment
+          demonstration only. No real payment was processed.
+        </div>
+
+        <div style="display:flex; justify-content:space-between;
+            gap:12px; flex-wrap:wrap;">
+
+        <button type="button" onclick="window.close()"
+         style="background:white; color:#142b4a;
+           border:1px solid #cbd5e1; border-radius:8px;">
+        ← Back to Payments
+        </button>
+
+        <button type="button" onclick="window.print()"
+        style="border-radius:8px;">
+        Print / Save as PDF
+        </button>
+
+</div>
+        </div>
+
+      </div>
+    </body>
+    </html>
+  `;
+
+  if (w) {
+    w.document.open();
+    w.document.write(receiptHtml);
+    w.document.close();
+  } else {
+    alert(
+      'Payment successful. Receipt No: ' +
+      (p.receiptNo || p.id)
+    );
+  }
+}
+// ======================================================
+// 16. FAQ ENGLISH DAN BAHASA MELAYU
+// ======================================================
+
+function changeLanguage(value) {
+  lang = value;
+  nav('faq');
+}
+
+function faqPage() {
+  const en = lang === 'en';
+
+  const questions = en ? [
+    ['How do I book?', 'Choose a facility, date and time. Submit the booking form.'],
+    ['When is it confirmed?', 'Only after staff approval.'],
+    ['Can I cancel?', 'Cancel at least 7 days in advance.'],
+    ['How do I borrow equipment?', 'Select Equipment Loan, quantity and due date.'],
+    ['What if equipment is damaged?', 'Return it to staff for inspection.'],
+    ['What if equipment is lost?', 'Provide a matching replacement for staff verification.'],
+    ['How do I pay?', 'After the programme is completed, open Payment Records and use Pay Now to complete the simulated online payment. A digital receipt will be generated.']  
+  ]:[
+
+    ['Bagaimana nak tempah?', 'Pilih fasiliti, tarikh dan masa. Hantar borang tempahan.'],
+    ['Bila tempahan disahkan?', 'Selepas kelulusan staf sukan.'],
+    ['Boleh batalkan tempahan?', 'Batalkan sekurang-kurangnya 7 hari sebelum tarikh tempahan.'],
+    ['Cara pinjam peralatan?', 'Pilih Equipment Loan, kuantiti dan tarikh pulang.'],
+    ['Jika peralatan rosak?', 'Pulangkan kepada staf untuk pemeriksaan.'],
+    ['Jika peralatan hilang?', 'Sediakan pengganti yang sama untuk semakan staf.'],
+    ['Bagaimana nak bayar?', 'Selepas program selesai, buka Payment Records dan tekan Pay Now untuk membuat simulasi pembayaran online. Resit digital akan dijana selepas pembayaran berjaya.']  ];
+
+  return T(
+    'faq-page-1',
+    head(en ? 'Frequently Asked Questions' : 'Soalan Lazim'),
+    en ? 'selected' : '',
+    en ? '' : 'selected',
+    join(questions, ([question, answer]) =>
+      T('faq-page-2', question, answer)
+    )
+  );
+}
+
+// ======================================================
+// 17. PAPAR HALAMAN DAN MULAKAN SISTEM
+// ======================================================
+
+const routes = {
+  dashboard,
+  facilities: facilitiesPage,
+  bookings: bookingsPage,
+  equipment: equipmentPage,
+  loans: loansPage,
+  returns: returnsPage,
+  payments: paymentsPage,
+  faq: faqPage
+};
+
+function render() {
+  const root = id('root');
+  if (!root) return;
+
+  root.classList.remove('loading-screen');
+
+  if (!user) {
+    if (view === 'home') {
+      root.innerHTML = homePage();
+      setupHome();
+    } else {
+      const authContent = tpl(
+        authMode === 'register' ? 'render-1' : 'render-2'
+      );
+
+      root.innerHTML = tpl('render-3', { authContent });
+    }
+
+    return;
+  }
+
+  if (!Object.keys(menus()).includes(page)) {
+    page = 'dashboard';
+  }
+
+  root.innerHTML = shell(routes[page]());
+
+  const form = $('form[onsubmit*="submitBooking"]');
+
+  if (form) {
+    if (pendingFacility && findCourt(pendingFacility)) {
+      form.elements.facility.value = pendingFacility;
+    }
+
+    pendingFacility = '';
+
+    form.elements.date.value =
+      previewDay < today() ? today() : previewDay;
+
+    form.elements.facility.onchange = () =>
+      syncBookingTimeLimits(form);
+
+    form.onreset = () =>
+      setTimeout(() => syncBookingTimeLimits(form), 0);
+
+    syncBookingTimeLimits(form);
+  }
+
+  const due = $('input[name="due"]');
+  if (due) due.min = today();
+}
+
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', render);
+} else {
+  render();
+}
+
+function addPasswordEyes() {
+  document.querySelectorAll('input[type="password"]').forEach(input => {
+
+    if (input.parentElement.classList.contains('password-wrap')) {
+      return;
+    }
+
+    const wrap = document.createElement('div');
+    wrap.className = 'password-wrap';
+
+    input.before(wrap);
+    wrap.append(input);
+
+    const btn = document.createElement('button');
+
+    btn.type = 'button';
+    btn.className = 'password-eye';
+    btn.setAttribute('aria-controls', input.id);
+    btn.setAttribute('aria-label', 'Show password');
+    btn.setAttribute('aria-pressed', 'false');
+
+    btn.innerHTML = `
+      <svg width="21" height="21"
+           viewBox="0 0 24 24"
+           fill="none"
+           stroke="currentColor"
+           stroke-width="1.8"
+           stroke-linecap="round"
+           stroke-linejoin="round"
+           aria-hidden="true">
+
+        <path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/>
+        <circle cx="12" cy="12" r="3"/>
+        <path class="eye-slash" d="M4 20L20 4"/>
+
+      </svg>
+    `;
+
+    btn.onclick = () => {
+      const show = input.type === 'password';
+
+      input.type = show ? 'text' : 'password';
+      btn.setAttribute('aria-pressed', String(show));
+    };
+
+    wrap.append(btn);
+  });
+}
+
+addPasswordEyes();
+
+new MutationObserver(addPasswordEyes).observe(
+  document.getElementById('root'),
+  { childList: true }
+);
