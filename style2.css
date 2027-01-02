@@ -3546,3 +3546,679 @@ label {
 .wire-home #availability-preview .book-now-btn:hover {
     background: #173f7d;
 }
+
+/* FACILITIES - USER PORTAL */
+
+.facility-art {
+    width: 100%;
+    height: 200px;
+    overflow: hidden;
+    padding: 0;
+    display: block;
+    background: #edf3f8;
+}
+
+.facility-art img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    object-position: center;
+    display: block;
+    transition: transform 0.3s ease;
+}
+
+.facility-card:hover .facility-art img {
+    transform: scale(1.05);
+}
+
+/* ==========================================
+   FORGOT PASSWORD MODAL
+========================================== */
+
+.forgot-modal {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0, 0, 0, 0.5);
+    z-index: 9999;
+    align-items: center;
+    justify-content: center;
+}
+
+.forgot-modal-content {
+    background: #fff;
+    padding: 24px;
+    border-radius: 8px;
+    width: 100%;
+    max-width: 380px;
+    box-sizing: border-box;
+}
+
+.forgot-modal-content h3 {
+    margin-top: 0;
+}
+
+.forgot-modal-content input {
+    width: 100%;
+    margin: 6px 0 12px;
+    padding: 8px;
+    box-sizing: border-box;
+}
+
+.reset-error {
+    display: none;
+    color: #dc2626;
+    margin-bottom: 12px;
+    font-size: 14px;
+}
+
+.forgot-modal-actions {
+    display: flex;
+    gap: 8px;
+    justify-content: flex-end;
+}
+
+.password-wrap {
+    position: relative;
+    width: 100%;
+}
+
+.password-wrap input {
+    box-sizing: border-box;
+    width: 100%;
+    padding-right: 48px !important;
+}
+
+
+.password-wrap input::-ms-reveal {
+    display: none;
+}
+
+.password-wrap .password-eye {
+    position: absolute;
+    top: 50%;
+    right: 5px;
+    transform: translateY(-50%);
+    width: 36px;
+    height: 36px;
+    display: grid;
+    place-items: center;
+    padding: 0;
+    margin: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #536780;
+    cursor: pointer;
+}
+
+.password-eye:hover {
+    color: #142d4b;
+}
+
+.password-eye:focus-visible {
+    outline: 2px solid #2460a2;
+}
+
+.password-eye[aria-pressed="true"] .eye-slash {
+    display: none;
+}
+
+#forgotModal .password-wrap {
+    margin: 6px 0 12px;
+}
+
+#forgotModal .password-wrap input {
+    margin: 0 !important;
+}
+
+/* REGISTER ACCOUNT ONLY */
+.login-card:has(#regForm) {
+  max-width: 720px;
+  padding: clamp(18px, 3vw, 30px);
+}
+
+.login-screen:has(#regForm) {
+  padding-top: 70px;
+}
+
+.login-card:has(#regForm) .login-logo {
+  margin-bottom: 14px;
+  padding-bottom: 12px;
+}
+
+.login-card:has(#regForm) .auth-heading {
+  margin-bottom: 16px;
+}
+
+.login-card:has(#regForm) .demo-note {
+  margin-top: 12px;
+}
+
+#regForm {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+}
+
+#regForm [hidden] {
+  display: none;
+}
+
+#regForm .full {
+  grid-column: 1 / -1;
+}
+
+#regForm .field {
+  margin: 0;
+  gap: 6px;
+  font-size: 13px;
+  color: #19344f;
+}
+
+#regForm input,
+#regForm select {
+  min-height: 42px;
+  font-size: 14px;
+}
+
+#regForm .notice {
+  margin: 0;
+  padding: 10px 12px;
+  line-height: 1.5;
+}
+
+#regForm button[type="submit"] {
+  margin: 0;
+}
+
+/* PHONE */
+@media (max-width: 620px) {
+  #regForm {
+    grid-template-columns: 1fr;
+  }
+
+  #regForm input,
+  #regForm select {
+    font-size: 16px;
+  }
+}
+
+/* LAPTOP / DESKTOP */
+@media (min-width: 960px) {
+  .login-screen:has(#regForm) {
+    padding-block: 16px;
+  }
+
+  .login-card:has(#regForm) {
+    padding: 20px 28px;
+  }
+
+  .login-card:has(#regForm) .auth-heading p {
+    display: none;
+  }
+
+  .login-card:has(#regForm) .auth-heading h1 {
+    font-size: 24px;
+    margin: 0;
+  }
+
+  #regForm {
+    row-gap: 10px;
+  }
+
+  #regForm input,
+  #regForm select {
+    min-height: 38px;
+    padding-block: 8px;
+  }
+}
+
+
+/* =========================================
+   REFINED TYPOGRAPHY - REGISTER ACCOUNT
+========================================= */
+
+.login-card:has(#regForm) {
+    font-family: "Segoe UI", system-ui, sans-serif;
+}
+
+/* Main heading */
+.login-card:has(#regForm) .auth-heading h1 {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 24px;
+    font-weight: 650;
+    letter-spacing: -0.4px;
+    color: #19344f;
+}
+
+/* UMT brand */
+.login-card:has(#regForm) .login-brand-name {
+    font-size: 13px;
+    font-weight: 650;
+    letter-spacing: 0.1px;
+}
+
+.login-card:has(#regForm) .login-brand-subtitle {
+    font-size: 10px;
+    font-weight: 400;
+    letter-spacing: 0.2px;
+}
+
+/* Form labels */
+#regForm .field label {
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0;
+    color: #263b50;
+}
+
+/* Input and dropdown text */
+#regForm input,
+#regForm select {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 14px;
+    font-weight: 400;
+    letter-spacing: 0;
+    color: #263b50;
+}
+
+/* Placeholder */
+#regForm input::placeholder {
+    font-weight: 400;
+    color: #9aa6b2;
+}
+
+/* Create Account button */
+#regForm button[type="submit"] {
+    font-family: "Segoe UI", system-ui, sans-serif;
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.1px;
+}
+
+/* Footer text */
+.login-card:has(#regForm) .demo-note {
+    font-size: 12px;
+    font-weight: 400;
+}
+
+.login-card:has(#regForm) .demo-note a {
+    font-weight: 600;
+}
+
+/* Equipment Inventory sahaja */
+.stats:has(+ .panel [onclick^="editStock("]) {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin-bottom: 18px;
+}
+
+.stats:has(+ .panel [onclick^="editStock("]) .stat {
+  padding: 14px;
+}
+
+.stats:has(+ .panel [onclick^="editStock("]) h2 {
+  margin: 6px 0 0;
+  font-size: 24px;
+}
+
+@media (max-width: 760px) {
+  .stats:has(+ .panel [onclick^="editStock("]) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+/* Update Stock */
+#stockBox {
+  width: min(410px, 92vw);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  color: var(--navy);
+  background: white;
+  box-shadow: 0 20px 60px #0d203933;
+}
+
+#stockBox::backdrop {
+  background: rgb(13 32 57 / 45%);
+  backdrop-filter: blur(3px);
+}
+
+#stockBox form {
+  padding: 24px;
+  display: grid;
+  gap: 18px;
+}
+
+#stockBox header,
+#stockBox footer,
+#stockBox .stock-line {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+
+#stockBox h2 {
+  margin: 0 0 5px;
+  font-size: 20px;
+  letter-spacing: -.4px;
+}
+
+#stockBox .stock-item {
+  color: #52667a;
+  overflow-wrap: anywhere;
+}
+
+#stockBox .stock-id {
+  background: #edf3f8;
+  border-radius: 6px;
+  padding: 6px 9px;
+  font-size: 12px;
+  white-space: nowrap;
+}
+
+#stockBox .stock-mode,
+#stockBox .stock-step {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+#stockBox .stock-mode {
+  background: #f0f4f7;
+  padding: 4px;
+  border-radius: 10px;
+}
+
+#stockBox .stock-mode label {
+  position: relative;
+  margin: 0;
+  cursor: pointer;
+}
+
+#stockBox .stock-mode input {
+  position: absolute;
+  opacity: 0;
+}
+
+#stockBox .stock-mode span {
+  display: block;
+  padding: 11px 2px;
+  border-radius: 7px;
+  text-align: center;
+  color: #52667a;
+}
+
+#stockBox .stock-mode input:checked + span {
+  background: white;
+  color: #08766e;
+  box-shadow: 0 1px 5px #142b4a20;
+}
+
+#stockBox .stock-mode input:focus-visible + span {
+  outline: 2px solid var(--teal);
+}
+
+#stockBox .stock-step {
+  grid-template-columns: 44px minmax(0, 1fr) 44px;
+  margin-top: 8px;
+}
+
+#stockBox .stock-step input {
+  width: 100%;
+  min-width: 0;
+  text-align: center;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+#stockBox .stock-step button {
+  padding: 0;
+  font-size: 20px;
+}
+
+#stockBox .stock-preview {
+  display: grid;
+  gap: 12px;
+  padding: 15px;
+  border-radius: 10px;
+  background: #f1f6f8;
+  color: #52667a;
+  font-variant-numeric: tabular-nums;
+}
+
+#stockBox .stock-preview b {
+  color: #08766e;
+}
+
+#stockBox .stock-error {
+  margin: 8px 0 0;
+  color: #b42318;
+}
+
+#stockBox .stock-error:empty {
+  display: none;
+}
+
+#stockBox footer {
+  justify-content: flex-end;
+}
+
+#stockBox footer .btn {
+  min-height: 42px;
+  font-size: 13px;
+}
+
+/* Edit Equipment */
+#stockBox .form-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px 12px;
+}
+
+#stockBox .field.full {
+  grid-column: 1 / -1;
+}
+
+#stockBox .field input,
+#stockBox .field select {
+  min-height: 44px;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+#stockBox .field input[readonly] {
+  background: #f0f3f6;
+  color: #64748b;
+}
+
+#stockBox #eqHint {
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+#stockBox .stock-error:not(:empty) {
+  margin: 0;
+  color: #b42318;
+}
+
+#stockBox .stock-error:empty {
+  display: none;
+}
+
+/* Jadual Equipment Inventory untuk staff */
+table:has([onclick^="editStock("]) :is(th, td) {
+  padding: 12px 10px;
+}
+
+table:has([onclick^="editStock("]) td:first-child {
+  white-space: nowrap;
+}
+
+table:has([onclick^="editStock("]) :is(th, td):is(
+  :nth-child(4), :nth-child(5), :last-child
+) {
+  text-align: center;
+}
+
+.status.mixed,
+.status.maintenance {
+  background: #fff3dc;
+  color: #885313;
+}
+
+@media (max-width: 380px) {
+  #stockBox .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* Equipment Replacement */
+#replacementForm [hidden] { display: none; }
+#originalSpec { margin-top: 20px; }
+#originalSpec h4 { font-size: 14px; color: var(--navy); }
+
+#originalSpec dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 18px;
+  margin: 12px 0 16px;
+  background: #f4f8fb;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+
+#originalSpec dl div:last-child { grid-column: 1 / -1; }
+#originalSpec dt { font-size: 12px; color: #53687c; }
+
+#originalSpec dd {
+  margin: 4px 0 0;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--navy);
+  overflow-wrap: anywhere;
+}
+
+#originalSpec .verify-item {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  cursor: pointer;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+#originalSpec input {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  margin-top: 1px;
+  accent-color: #08796d;
+}
+
+#replacementError {
+  color: #ad261e;
+  margin: 12px 0;
+}
+
+@media (max-width: 480px) {
+  #originalSpec dl { grid-template-columns: 1fr; }
+}
+
+#paymentBox {
+  width: min(420px, 92vw);
+  padding: 0;
+  border: 0;
+  border-radius: 16px;
+  background: white;
+  color: var(--navy);
+  box-shadow: 0 20px 60px rgb(13 32 57 / 20%);
+}
+
+#paymentBox::backdrop {
+  background: rgb(13 32 57 / 45%);
+  backdrop-filter: blur(3px);
+}
+
+#paymentBox .pay-content {
+  padding: 24px;
+}
+
+#paymentBox h2 {
+  margin: 0 0 6px;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+#paymentBox .pay-details {
+  margin: 0 0 20px;
+  color: #52667a;
+  font-size: 13px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+}
+
+#paymentBox .pay-amount {
+  display: grid;
+  gap: 5px;
+  padding: 18px;
+  background: #edf8f6;
+  border-radius: 10px;
+  text-align: center;
+  color: #096e66;
+  font-size: 13px;
+}
+
+#paymentBox .pay-amount strong {
+  font-size: 30px;
+  font-weight: 700;
+  letter-spacing: -.5px;
+}
+
+#paymentBox .pay-method {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 18px 0;
+  border-bottom: 1px solid #e1e7ee;
+  font-size: 13px;
+}
+
+#paymentBox .pay-method span,
+#paymentBox #paymentNote {
+  color: #52667a;
+}
+
+#paymentBox #paymentNote {
+  margin: 14px 0;
+  font-size: 12px;
+  line-height: 1.6;
+}
+
+#paymentBox .pay-error {
+  color: #b42318;
+  font-size: 13px;
+}
+
+#paymentBox .pay-error:empty {
+  display: none;
+}
+
+#paymentBox .pay-actions {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 20px;
+}
+
+#paymentBox .btn {
+  min-height: 44px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
